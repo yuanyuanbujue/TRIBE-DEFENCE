@@ -699,6 +699,16 @@
     transform: scale(0.96);
   }
   #mBtnJump { background: rgba(80,160,255,0.4); }
+  #mBtnAtk { background: rgba(255,70,70,0.45); font-size: 26px; }
+  #mobileControls .mBtn, #joyBase { opacity: var(--ctrl-op, 1); }
+  #ctrlEditBar { display: none; position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 2147482000; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+    max-width: 96vw; padding: 8px 10px; border-radius: 12px; background: rgba(12,16,28,0.92); border: 1px solid #7ea6ff; color: #fff; font: 600 12.5px Segoe UI, Arial, sans-serif; pointer-events: auto; }
+  #ctrlEditBar button { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; padding: 7px 12px; font: 700 13px Segoe UI, Arial, sans-serif; }
+  #ctrlEditBar button.primary { background: #2f7bff; border-color: #8db8ff; }
+  #ctrlEditBar input[type=range] { width: 90px; }
+  body.ctrl-edit .ctrlUnit { outline: 2px dashed rgba(126,200,255,0.95); outline-offset: 3px; }
+  body.ctrl-edit .ctrlUnit.ctrlSel { outline: 3px solid #ffd84a; }
+  body.ctrl-edit #mobileControls, body.ctrl-edit #mobileControls * { touch-action: none; }
   #mBtnSneak { background: rgba(255,170,60,0.35); }
   #mBtnSneak.on { background: rgba(255,170,60,0.85); border-color: #fff; }
   #mobileTopBtns {
@@ -1296,6 +1306,7 @@
     <div class="mBtn" id="mBtnJump2">Jump</div>
   </div>
   <div id="mobileBtns">
+    <div class="mBtn" id="mBtnAtk">&#9876;</div>
     <div class="mBtn" id="mBtnSneak">Sneak</div>
     <div class="mBtn" id="mBtnJump">Jump</div>
   </div>
@@ -1304,6 +1315,12 @@
     <div class="mBtn" id="mBtnDrop">Drop</div>
     <div class="mBtn" id="mBtnChat">Chat</div>
   </div>
+</div>
+<div id="ctrlEditBar">
+  <span id="ctrlEditHint">Drag a button to move it. Tap to select.</span>
+  <button id="ctrlMinus" type="button">&minus;</button><button id="ctrlPlus" type="button">+</button>
+  <label>Opacity <input type="range" id="ctrlOpacity" min="0.25" max="1" step="0.05"></label>
+  <button id="ctrlReset" type="button">Reset</button><button id="ctrlDone" type="button" class="primary">Done</button>
 </div>
 <div id="mobileHint">Tap block/mob: place or attack · Hold on a block: mine · Double-tap ▲: sprint · Drop: throw held item</div>
 <div id="crosshair"></div>
@@ -1353,6 +1370,19 @@
         <option value="classic">1 · Classic (D-pad, tap/hold screen)</option>
         <option value="joy">2 · PC style (joystick + click buttons)</option>
       </select>
+    </div>
+    <div class="settingRow mobileOnly">
+      <label for="aimAssistSelect">Aim assist (hitting people)</label>
+      <select id="aimAssistSelect">
+        <option value="0">Off</option>
+        <option value="1">Low</option>
+        <option value="2">Normal</option>
+        <option value="3">High</option>
+      </select>
+    </div>
+    <div class="settingRow mobileOnly">
+      <label for="ctrlEditBtn">Touch layout</label>
+      <button id="ctrlEditBtn" type="button" style="background:rgba(80,140,255,0.35);color:#fff;border:1px solid rgba(160,200,255,0.7);border-radius:6px;padding:6px 12px;font-size:12.5px;cursor:pointer">Move / resize buttons</button>
     </div>
     <div class="settingRow mobileOnly">
       <label for="btnSizeSlider">Button size</label>
@@ -2321,6 +2351,7 @@ const ITEM_INFO = {
   string:         {},
   arrow:          {},
   bow:            { maxStack: 1, durability: 384 },
+  crossbow:       { maxStack: 1, durability: 465 },
   trident:        { maxStack: 1, attack: 9, durability: 250 },
   totem_of_undying: { maxStack: 1 },
   null_totem: { maxStack: 1 },
@@ -2796,6 +2827,17 @@ SPRITE_PAL.flint_and_steel = { o:'#14141a', s:'#e6ebef', t:'#aab3ba', u:'#6c757d
     }
     SPRITE_GRIDS.bow = outline(g);
   }
+  { // crossbow: wooden stock running to the upper-right, bow limbs across the front, string pulled back
+    const g = mk();
+    for (let i = 0; i <= 9; i++) put(g, 2 + i, 13 - i, 'a');           // stock
+    for (let i = 0; i <= 8; i++) put(g, 3 + i, 13 - i, 'b');
+    for (let i = 0; i <= 8; i++) put(g, 7 + i, i, 'l');                // limb bar
+    [[6,1],[5,2],[14,9],[13,10]].forEach(([x, y]) => put(g, x, y, 'l'));   // tips bend toward the shooter
+    const ln = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let k = 0; k <= n; k++) { const t = n ? k / n : 0; put(g, Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), 's'); } };
+    ln(5, 2, 8, 7); ln(8, 7, 13, 10);                                  // drawn string: tip -> nock -> tip
+    put(g, 10, 5, 'i'); put(g, 9, 6, 'i');                             // iron trigger housing
+    SPRITE_GRIDS.crossbow = outline(g);
+  }
   { // arrow: shaft from bottom-left to top-right, grey head, white fletching
     const g = mk();
     for (let i = 0; i <= 9; i++) put(g, 3 + i, 12 - i, 'a');
@@ -2805,6 +2847,7 @@ SPRITE_PAL.flint_and_steel = { o:'#14141a', s:'#e6ebef', t:'#aab3ba', u:'#6c757d
     SPRITE_GRIDS.arrow = outline(g);
   }
   SPRITE_PAL.string = { a: '#f4f4f4', b: '#c4c4c4', o: '#4a4a4a' };
+  SPRITE_PAL.crossbow = { a: '#b98850', b: '#7a4f24', l: '#5a3a1c', s: '#e8e8e8', i: '#9aa3aa', o: '#2a1a0a' };
   SPRITE_PAL.bow    = { a: '#b98850', b: '#7a4f24', s: '#e8e8e8', o: '#2a1a0a' };
   SPRITE_PAL.arrow  = { a: '#a67c46', b: '#7a5530', g: '#aeb6bc', f: '#f4f4f4', o: '#24201a' };
 })();
@@ -2886,7 +2929,7 @@ SPRITE_PAL.elytra_broken = {"a": "#4e4e4e", "b": "#787878", "c": "#9191c4", "d":
 const _EXTRA_SPRITES = new Set(['compressed_wool', 'paper', 'elytra', 'elytra_broken', 'firework', 'firework_2', 'firework_3']);
 function _spriteGridFor(type) {
   if (_EXTRA_SPRITES.has(type)) return { rows: SPRITE_GRIDS[type], pal: SPRITE_PAL[type] };
-  if (type === 'string' || type === 'bow' || type === 'arrow' || type === 'trident') return { rows: SPRITE_GRIDS[type], pal: SPRITE_PAL[type] };
+  if (type === 'string' || type === 'bow' || type === 'crossbow' || type === 'arrow' || type === 'trident') return { rows: SPRITE_GRIDS[type], pal: SPRITE_PAL[type] };
   const m = /^(wood|stone|iron|gold|diamond|netherite)_(pickaxe|axe|shovel|sword|spear|hoe)$/.exec(type);
   if (m) return { rows: SPRITE_GRIDS[m[2]], pal: { ...SPRITE_MAT[m[1]], ...SPRITE_HANDLE, ...(m[1] === 'iron' ? { o: '#262b30' } : (m[1] === 'netherite' ? { o: '#140a0c' } : {})) } };
   if (type === 'stick' || type === 'coal' || type === 'apple') return { rows: SPRITE_GRIDS[type], pal: SPRITE_PAL[type] };
@@ -3074,7 +3117,14 @@ function iconCanvas(type, N = 64) {
   return (_iconCanvasCache[key] = c);
 }
 const _iconUrlCache = {};
-function itemIconType(it) { return (it && it.type === 'elytra' && it.dur != null && it.dur <= 1) ? 'elytra_broken' : (it ? it.type : ''); }
+function crossbowVisual(it) {   // which crossbow texture to show: loaded / pulling (3 stages) / idle
+  if (!it || it.type !== 'crossbow') return it ? it.type : '';
+  const _has = k => typeof _sprite16Cache !== 'undefined' && !!_sprite16Cache[k];
+  if (it.loaded) return _has('crossbow_arrow') ? 'crossbow_arrow' : 'crossbow';
+  try { if (bow.drawing && bow.kind === 'crossbow' && currentItem() === it) { const p = Math.min(1, bow.t / CROSSBOW_CHARGE); const k = p > 0.66 ? 'crossbow_pulling_2' : p > 0.33 ? 'crossbow_pulling_1' : 'crossbow_pulling_0'; return _has(k) ? k : 'crossbow'; } } catch (e) {}
+  return 'crossbow';
+}
+function itemIconType(it) { if (it && it.type === 'crossbow') return crossbowVisual(it); return (it && it.type === 'elytra' && it.dur != null && it.dur <= 1) ? 'elytra_broken' : (it ? it.type : ''); }
 function iconFor(type) {
   if (!_iconUrlCache[type]) _iconUrlCache[type] = iconCanvas(type).toDataURL();
   return `<img class="blkIcon" draggable="false" alt="" src="${_iconUrlCache[type]}">`;
@@ -3179,6 +3229,7 @@ const RECIPES = [
   { shape: [['string','string'],['string','string']], out: 'cobweb', outCount: 1, needsTable: true },   // 4 string -> cobweb
   { shape: [[null,'stick','string'],['stick',null,'string'],[null,'stick','string']], out: 'bow', outCount: 1, needsTable: true },
   { shape: [['iron_ingot'],['stick'],['string']], out: 'arrow', outCount: 4, needsTable: true },
+  { shape: [['stick','iron_ingot','stick'],['string','iron_ingot','string'],[null,'stick',null]], out: 'crossbow', outCount: 1, needsTable: true },   // crossbow
   { shape: [['planks','planks'],['planks','planks']], out: 'crafting_table', outCount: 1, needsTable: false },
   { shape: [['iron_ingot','iron_ingot'],['planks','planks'],['planks','planks']], out: 'smithing_table', outCount: 1, needsTable: true },
   { shape: [['netherite_scrap','gold_ingot','netherite_scrap'],['gold_ingot','netherite_scrap','gold_ingot'],['netherite_scrap','gold_ingot',null]], out: 'netherite_ingot', outCount: 1, needsTable: true },   // 4 netherite scrap + 4 gold ingots   // 2 iron ingots + 4 planks
@@ -7680,8 +7731,39 @@ function isOwnWriteEcho(row) {
   const ms = Date.parse(row.updated_at);
   return !isNaN(ms) && _ownStamps.has(ms);
 }
+// ---- Private blocks: with Private mode on, everything you place is saved only in YOUR game - other players never see it
+// and walk through it. You can break your private blocks again; real (shared) blocks always sync as normal.
+let privateMode = false;
+const privateKeys = new Map();   // "x,y,z" -> { x, y, z, type, meta }
+function _privScope() { try { return 'voltex_priv_' + ((window.__VX && window.__VX.seed) | 0); } catch (e) { return 'voltex_priv_0'; } }
+function savePrivateBlocks() { try { localStorage.setItem(_privScope(), JSON.stringify(Array.from(privateKeys.values()))); } catch (e) {} }
+function loadPrivateBlocks() { try { (JSON.parse(localStorage.getItem(_privScope()) || '[]') || []).forEach(r => { if (r && r.type) privateKeys.set(r.x + ',' + r.y + ',' + r.z, r); }); } catch (e) {} }
+function restorePrivateBlocks() {   // (re)apply my private blocks locally; cheap, safe to repeat
+  privateKeys.forEach((r, k) => {
+    const cur = world.get(k);
+    if (cur && cur.type === r.type) return;
+    if (cur) return;            // something real is there now (someone else's block): theirs wins
+    removedDiffs.delete(k);
+    try { world.set(k, { type: r.type, x: r.x, y: r.y, z: r.z, meta: r.meta | 0 }); markChunkDirty(r.x, r.z); } catch (e) {}
+  });
+}
+function setPrivateMode(on) {
+  privateMode = !!on;
+  try { const b = document.getElementById('privBtn'); if (b) { b.textContent = privateMode ? '\uD83D\uDC41 Private: ON' : '\uD83D\uDC41 Private: OFF'; b.style.borderColor = privateMode ? '#b48cff' : '#7ea6ff'; b.style.background = privateMode ? 'rgba(70,40,120,.9)' : 'rgba(18,24,40,.85)'; } } catch (e) {}
+  jcXpPop(privateMode ? 'Private mode ON - only you see what you place' : 'Private mode OFF');
+}
+loadPrivateBlocks();
+setInterval(() => { try { if (gameStarted && privateKeys.size) restorePrivateBlocks(); } catch (e) {} }, 4000);
+(function privateHud() {
+  document.addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat && gameStarted && !chatOpen && isPlaying()) setPrivateMode(!privateMode); });
+})();
 async function pushBlockDiff(x, y, z, type, meta) {
   if (_kicked) return;
+  { const _pk = x + ',' + y + ',' + z;
+    if (type === 'air') { if (privateKeys.has(_pk)) { privateKeys.delete(_pk); savePrivateBlocks(); return; } }          // breaking a private block stays private
+    else if (privateMode || privateKeys.has(_pk)) {                                                                       // placing / changing a private block stays private
+      privateKeys.set(_pk, { x, y, z, type, meta: meta | 0 }); removedDiffs.delete(_pk); savePrivateBlocks(); return;
+    } }
   // Keep removedDiffs in step right now. It used to be updated only when our own write echoed back from the
   // server; since those echoes are skipped now (see ownStamp), do it here at the moment the change is made.
   { const rk = key(x, y, z); if (type === 'air') removedDiffs.add(rk); else removedDiffs.delete(rk); }
@@ -9991,6 +10073,7 @@ function deathGearDrop() {
 }
 // ---- death messages: shown to everyone ("X was slain by Y" / "X died") ----
 let lastPvpAttacker = { name: null, t: 0 };
+let pvpHurtUntil = 0, pvpHurtLast = 0, pvpSpawnGrace = 0;   // PvP: victim-side i-frames + 3 s respawn protection (ends when you attack)
 function announce(text) {
   addChatLine('System', text, true);
   try { playersChannel.send({ type: 'broadcast', event: 'sys_msg', payload: { from: MY_ID, text } }); } catch (e) {}
@@ -10178,6 +10261,7 @@ function healPlayer(amount) {
   updateHpUI();
 }
 function respawnPlayer() {
+  pvpSpawnGrace = performance.now() + 3000; pvpHurtUntil = 0;
   knockV.x = knockV.z = 0; knockApplied.x = knockApplied.z = 0;   // no leftover shove after dying
   if (respawnPoint) {
     player.pos.set(respawnPoint.x, respawnPoint.y, respawnPoint.z);
@@ -10507,6 +10591,7 @@ const SWING_DURATION = 0.3;
 let myShieldPulse = 0;                    // brief shield flash when a blocked hit lands
 let blockAmt = 0;                         // 0..1 eased first-person guard pose
 function startSwing() {
+  pvpSpawnGrace = 0;   // attacking ends respawn protection
   if (swing.active) return;
   swing.active = true; swing.t = 0.001; swing.off = !!useOffHand;   // right-click with an off-hand item swings the LEFT arm
   playersChannel.send({ type: 'broadcast', event: 'swing', payload: { id: MY_ID, off: swing.off } });
@@ -12134,7 +12219,7 @@ function skPose(a, ud, dt, swing) {
 function hostileHitAt(pt) {
   if (player.hp > 0) {
     const p = player.pos;
-    if (pt.y >= p.y - 0.1 && pt.y <= p.y + player.height + 0.1 && Math.hypot(pt.x - p.x, pt.z - p.z) < 0.5) return { me: true };
+    if (hbPointIn({ x: p.x, y: p.y, z: p.z, hw: 0.3, h: player.height }, pt, HB_MARGIN)) return { me: true };
   }
   for (const [id, e] of otherPlayers) {
     const t = e.target; if (!t) continue;
@@ -15389,7 +15474,53 @@ const bowHudEl = (() => {
   d.innerHTML = '<div id="bowChargeFill"></div>'; document.body.appendChild(d); return d;
 })();
 const bowFillEl = document.getElementById('bowChargeFill');
-function bowHeld() { const h = currentItem(); return (h && h.type === 'bow') ? h : null; }
+function isBowItem(it) { return !!it && (it.type === 'bow' || it.type === 'crossbow'); }
+function bowHeld() { const h = currentItem(); return isBowItem(h) ? h : null; }
+// ---- Crossbow: hold right-click to load (1.25 s), it stays loaded; right-click again to fire at full power.
+// Crouch while firing = Multishot (3 arrows, 10 degrees apart, costs 3). Crossbow arrows pierce up to 2 targets.
+const CROSSBOW_CHARGE = 1.25, CROSSBOW_SPEED = 38, CROSSBOW_PIERCE = 2;
+function arrowTotal() { let n = 0; for (let i = 0; i < INV_SIZE; i++) { const it = inventory[i]; if (it && it.type === 'arrow' && it.count !== 0) { if (it.count < 0) return Infinity; n += it.count; } } return n; }
+function takeArrows(n) {
+  if (arrowTotal() < n) return false;
+  for (let i = 0; i < INV_SIZE && n > 0; i++) {
+    const it = inventory[i];
+    if (!it || it.type !== 'arrow' || it.count === 0) continue;
+    if (it.count < 0) return true;
+    const t = Math.min(n, it.count); it.count -= t; n -= t;
+    if (it.count <= 0) inventory[i] = null;
+  }
+  return true;
+}
+function loadCrossbow(b) {
+  const infinite = (Number((b.ench || {}).infinity) || 0) > 0;
+  if (!infinite && !takeArrows(1)) { jcXpPop('No arrows'); return; }
+  b.loaded = infinite ? 2 : 1;   // 2 = free (Infinity): the arrow can't be picked up again
+  jcXpPop('Crossbow loaded');
+  renderHotbar(); if (inventoryOpen) try { renderInventoryPanel(); } catch (e) {}
+}
+function fireCrossbow(b) {
+  const free = b.loaded === 2;
+  b.loaded = 0;
+  const be = b.ench || {};
+  const ray = getAimRay();
+  const dir = ray.dir.clone().normalize();
+  const origin = ray.origin.clone().add(dir.clone().multiplyScalar(0.6)); origin.y -= 0.1;
+  const dirs = [dir];
+  if (player.crouched && (free ? arrowTotal() >= 0 : takeArrows(2))) {   // Multishot
+    const up = new THREE.Vector3(0, 1, 0);
+    [-0.1745, 0.1745].forEach(a => dirs.push(dir.clone().applyAxisAngle(up, a)));
+  }
+  const _flame = (Number(be.flame) || 0) > 0;
+  dirs.forEach((d, i) => {
+    const vel = d.clone().multiplyScalar(CROSSBOW_SPEED);
+    const a = spawnArrow(origin, vel, { power: 1, powerLvl: Number(be.power) || 0, charge: Number(be.charge) || 0, noPickup: free || i > 0, flame: _flame, flameLvl: Number(be.flame) || 1, pierce: CROSSBOW_PIERCE });
+    playersChannel.send({ type: 'broadcast', event: 'arrow', payload: { from: MY_ID, x: origin.x, y: origin.y, z: origin.z, vx: vel.x, vy: vel.y, vz: vel.z, fl: _flame ? 1 : 0 } });
+  });
+  startSwing();
+  damageHeldTool(dirs.length > 1 ? 3 : 1);
+  renderHotbar(); if (inventoryOpen) try { renderInventoryPanel(); } catch (e) {}
+  saveLocalPlayer();
+}
 function findArrowSlot() {
   for (let i = 0; i < INV_SIZE; i++) { const it = inventory[i]; if (it && it.type === 'arrow' && it.count !== 0) return i; }
   return -1;
@@ -15398,17 +15529,32 @@ function startBowDraw() {
   if (bow.drawing) return true;
   if (tridentHeld()) { bow.drawing = true; bow.t = 0; bow.kind = 'trident'; return true; }
   bow.kind = 'bow';
-  if (!bowHeld()) return false;
+  const _hb = bowHeld();
+  if (!_hb) return false;
+  if (_hb.type === 'crossbow') {
+    if (_hb.loaded) { fireCrossbow(_hb); return true; }
+    if (findArrowSlot() < 0) { jcXpPop('No arrows'); return true; }
+    bow.drawing = true; bow.t = 0; bow.kind = 'crossbow';
+    return true;
+  }
   if (findArrowSlot() < 0) { jcXpPop('No arrows'); return true; }
   bow.drawing = true; bow.t = 0;
   return true;
 }
 function cancelBow() { bow.drawing = false; bow.t = 0; bowHudEl.style.display = 'none'; }
+let _xbShown = false;
 function updateBow(dt) {
-  if (!bow.drawing) return;
+  if (!bow.drawing) {   // a loaded crossbow shows a full green bar
+    const _h = currentItem();
+    if (_h && _h.type === 'crossbow' && _h.loaded && isPlaying()) { bowHudEl.style.display = 'block'; bowFillEl.style.width = '100%'; bowFillEl.style.background = '#7dff7a'; _xbShown = true; }
+    else if (_xbShown) { bowHudEl.style.display = 'none'; _xbShown = false; }
+    return;
+  }
+  _xbShown = false;
+  { const _hh = bowHeld(); if (bow.kind !== 'trident' && _hh && (bow.kind === 'crossbow') !== (_hh.type === 'crossbow')) { cancelBow(); return; } }
   if ((bow.kind === 'trident' ? !tridentHeld() : !bowHeld()) || !isPlaying()) { cancelBow(); return; }
   bow.t += dt;
-  const p = Math.min(1, bow.t / (bow.kind === 'trident' ? TRIDENT_CHARGE : BOW_FULL_DRAW));
+  const p = Math.min(1, bow.t / (bow.kind === 'trident' ? TRIDENT_CHARGE : (bow.kind === 'crossbow' ? CROSSBOW_CHARGE : BOW_FULL_DRAW)));
   bowHudEl.style.display = 'block';
   bowFillEl.style.width = (p * 100).toFixed(0) + '%';
   bowFillEl.style.background = p >= 1 ? '#ffd24a' : '#fff';
@@ -15441,14 +15587,21 @@ function spawnArrow(pos, vel, opts) {
       gl2.position.set(0, 0.3, 0); mesh.add(gl2);
     } catch (e) {}
   }
+  a.pierce = opts.pierce | 0;
   arrows.push(a);
   return a;
 }
 function releaseBow() {
   if (!bow.drawing) return;
   if (bow.kind === 'trident') { const tc = bow.t; cancelBow(); throwHeldTrident(tc); return; }
+  if (bow.kind === 'crossbow') {
+    const tc = bow.t; cancelBow();
+    const cb = bowHeld();
+    if (cb && cb.type === 'crossbow' && !cb.loaded && tc >= CROSSBOW_CHARGE - 0.02) loadCrossbow(cb);
+    return;
+  }
   const t = bow.t; cancelBow();
-  const b = bowHeld(); if (!b) return;
+  const b = bowHeld(); if (!b || b.type === 'crossbow') return;
   const power = Math.min(1, t / BOW_FULL_DRAW);
   if (power < BOW_MIN_DRAW) return;
   const idx = findArrowSlot();
@@ -15470,18 +15623,39 @@ function releaseBow() {
   if (inventoryOpen) try { renderInventoryPanel(); } catch (e) {}
   saveLocalPlayer();
 }
+// ---- Hitboxes: one place that says how big things are. Players follow their pose (standing 1.8, sneaking 1.5, gliding flat),
+// mobs use their own size; everything is a square box (like Minecraft) and projectiles get a small margin so edge shots still count.
+const HB_MARGIN = 0.12;
+function hbPlayerBox(entry) {
+  const g = entry.group.position, glide = !!entry.gliding, sneak = !!entry.sneak;
+  return { x: g.x, y: g.y, z: g.z, hw: 0.3, h: glide ? 0.8 : (sneak ? 1.5 : 1.8) };
+}
+function hbMobBox(m) { return { x: m.pos.x, y: m.pos.y, z: m.pos.z, hw: Math.max(0.25, m.radius || 0.45), h: m.height || (m.kind === 'zombie' ? 1.8 : 1.0) }; }
+function hbPointIn(b, pt, m) { return Math.abs(pt.x - b.x) <= b.hw + m && Math.abs(pt.z - b.z) <= b.hw + m && pt.y >= b.y - m && pt.y <= b.y + b.h + m; }
+// ray vs box (slab test): distance along the ray to the entry point, or -1. Origin inside the box -> 0.
+function hbRayBox(o, d, b, pad, maxT) {
+  const mn = [b.x - b.hw - pad, b.y - pad, b.z - b.hw - pad], mx = [b.x + b.hw + pad, b.y + b.h + pad, b.z + b.hw + pad];
+  const oo = [o.x, o.y, o.z], dd = [d.x, d.y, d.z];
+  let t0 = 0, t1 = maxT;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(dd[i]) < 1e-9) { if (oo[i] < mn[i] || oo[i] > mx[i]) return -1; continue; }
+    let a = (mn[i] - oo[i]) / dd[i], c = (mx[i] - oo[i]) / dd[i];
+    if (a > c) { const t = a; a = c; c = t; }
+    if (a > t0) t0 = a;
+    if (c < t1) t1 = c;
+    if (t0 > t1) return -1;
+  }
+  return t0;
+}
 function arrowEntityAt(pt) {
   for (const m of animals) {
     if (!m.alive) continue;
-    const h = m.height || (m.kind === 'zombie' ? 1.8 : 1.0), r = (m.radius || 0.45) + 0.25;
-    if (pt.y < m.pos.y - 0.25 || pt.y > m.pos.y + h + 0.25) continue;
-    if (Math.hypot(pt.x - m.pos.x, pt.z - m.pos.z) > r) continue;
+    if (!hbPointIn(hbMobBox(m), pt, HB_MARGIN)) continue;
     return { mob: m };
   }
   for (const [id, entry] of otherPlayers) {
-    const g = entry.group.position;
-    if (pt.y < g.y - 0.1 || pt.y > g.y + 1.9) continue;
-    if (Math.hypot(pt.x - g.x, pt.z - g.z) > 0.5) continue;
+    if (!entry || !entry.group) continue;
+    if (!hbPointIn(hbPlayerBox(entry), pt, HB_MARGIN)) continue;
     return { id, entry };
   }
   return null;
@@ -15542,7 +15716,13 @@ function updateArrows(dt) {
             if (_tc) { removeArrow(i); done = 'gone'; cartExplode(_tc); break; }
           }
           const found = a.hostile ? hostileHitAt(pt) : arrowEntityAt(pt);
-          if (found) { if (a.hostile) hostileHitDamage(a, found, dir); else arrowHit(a, found, dir, pt); removeArrow(i); done = 'gone'; break; }
+          if (found) {
+            const _fk = found.mob || found.id;
+            if (!a.hostile && a.hitSet && a.hitSet.has(_fk)) continue;   // already pierced this one
+            if (a.hostile) hostileHitDamage(a, found, dir); else arrowHit(a, found, dir, pt);
+            if (!a.hostile && a.pierce > 0) { a.pierce--; (a.hitSet || (a.hitSet = new Set())).add(_fk); continue; }   // Piercing: keeps flying
+            removeArrow(i); done = 'gone'; break;
+          }
         }
         if (done === 'gone') break;
       }
@@ -15644,6 +15824,16 @@ function updateGlide(dt, inWaterNow) {
       for (let i = 0; i < 2; i++) jcSpawn(Math.random() < 0.5 ? 'crit' : 'arc', player.pos.x - lx * 0.5, player.pos.y + 1.0 - ly * 0.5, player.pos.z - lz * 0.5, (Math.random() - 0.5) * 2 - lx * 2, (Math.random() - 0.5) * 2 - ly * 2, (Math.random() - 0.5) * 2 - lz * 2, 0.2, 0.5);
     }
   }
+  { // wind streaks rushing past while fast
+    glide.wind = (glide.wind || 0) - dt;
+    const spd = Math.hypot(glide.vx, glide.vy, glide.vz) * 20;
+    if (spd > 14 && glide.wind <= 0 && typeof jcSpawn === 'function') {
+      glide.wind = Math.max(0.025, 0.11 - spd * 0.003);
+      const a = Math.random() * 6.283, rr = 1.0 + Math.random() * 1.6;
+      const fx = lx * 2.5 + Math.cos(a) * rr, fy = ly * 2.5 + Math.sin(a) * rr * 0.7 + 1.0, fz = lz * 2.5 + Math.sin(a) * rr;
+      jcSpawn('sweep', player.pos.x + fx, player.pos.y + fy, player.pos.z + fz, -lx * spd * 0.8, -ly * spd * 0.8, -lz * spd * 0.8, 0.14, 0.22);
+    }
+  }
   // elytra wear: 1 durability per second of flight
   glide.wear += dt;
   if (glide.wear >= 1) {
@@ -15659,7 +15849,8 @@ function updateGlide(dt, inWaterNow) {
 function glideAfterMove() {   // after collisions: crashing into a wall hurts, and the glide keeps the post-collision speed
   if (!glide.on) return;
   const nowH = Math.hypot(player.vel.x, player.vel.z), lost = glide.setH - nowH;
-  if (lost > 14) { const dmg = Math.floor((lost - 14) * 0.5); if (dmg > 0) damagePlayer(dmg); }
+  { const kin = lost * 0.5 - 3;   // vanilla kinetic energy: (speed lost in blocks/tick * 10 - 3); ignores armor
+    if (kin > 0) damagePlayer(kin, null, 0, { bypassArmor: true }); }
   glide.vx = player.vel.x / 20; glide.vy = player.vel.y / 20; glide.vz = player.vel.z / 20;
 }
 let windChargeCdUntil = 0;   // performance.now() timestamp — 0.3s between throws
@@ -16667,40 +16858,62 @@ function jcAttackPlayer(pt) {
 // ================= Generous target picking (mobile) =================
 // Ray vs. a vertical capsule (feet..head) with extra padding, unioned with the old
 // "angle to body centre" test, so it is never harder to hit something than before.
+const AIM_ASSIST = [
+  { pad: 0.1, cone: 0,    reach: 0,   snap: 0 },      // off
+  { pad: 0.5, cone: 0.4,  reach: 0.4, snap: 0.25 },   // low
+  { pad: 0.9, cone: 0.65, reach: 0.7, snap: 0.45 },   // normal
+  { pad: 1.3, cone: 0.9,  reach: 1.0, snap: 0.7 },    // high
+];
+function aimAssistParams() { return AIM_ASSIST[Math.max(0, Math.min(3, (settings && settings.aimAssist) | 0))] || AIM_ASSIST[2]; }
+// ease the camera toward a target (touch only): the assisted hit lands, and your crosshair follows so the next swing is on target too
+function mobileAimNudge(found, k) {
+  if (!found || !found.ref || !k) return;
+  let tx, ty, tz;
+  if (found.kind === 'player') { const g = found.ref.entry.group.position; tx = g.x; ty = g.y + 1.1; tz = g.z; }
+  else { const a = found.ref; tx = a.pos.x; ty = a.pos.y + (a.height || 1.0) * 0.6; tz = a.pos.z; }
+  const o = camera.getWorldPosition(new THREE.Vector3());
+  const dx = tx - o.x, dy = ty - o.y, dz = tz - o.z, hd = Math.hypot(dx, dz);
+  if (hd < 0.2) return;
+  let dyaw = Math.atan2(-dx, -dz) - player.yaw;
+  while (dyaw > Math.PI) dyaw -= 2 * Math.PI; while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
+  if (Math.abs(dyaw) > 1.4) return;                 // far outside the view: don't yank the camera around
+  const dpitch = Math.atan2(dy, hd) - player.pitch;
+  player.yaw += dyaw * k; player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch + dpitch * k));
+}
 function jcPickTarget(ray, reach, pad, minReach) {
   const o = ray.origin, d = ray.dir;
   let best = null, bestScore = Infinity;
   // Thick fog: hitboxes / targeting effectively fail — only point-blank (≤2 blocks) can connect
   const fogBlind = (typeof fogLevel === 'number' && fogLevel > 0.35);
-  const consider = (kind, ref, px, py, pz, radius, height) => {
-    let minMiss = Infinity, minDist = Infinity;
-    for (let k = 0; k <= 4; k++) {
-      const x = px - o.x, y = py + height * (k / 4) - o.y, z = pz - o.z;
-      const t = Math.max(0, x * d.x + y * d.y + z * d.z);
-      const cx = x - d.x * t, cy = y - d.y * t, cz = z - d.z * t;
-      const miss = Math.sqrt(cx * cx + cy * cy + cz * cz), dist = Math.sqrt(x * x + y * y + z * z);
-      if (miss < minMiss) minMiss = miss;
-      if (dist < minDist) minDist = dist;
+  const touchAssist = (typeof touchMode !== 'undefined' && touchMode);
+  const AP = aimAssistParams();
+  if (touchAssist) reach += AP.reach;                         // touch: a little extra reach (moving targets, no mouse precision)
+  const padE = touchAssist ? AP.pad : 0.1;                    // desktop: precise box; touch: generous (setting)
+  const consider = (kind, ref, px, py, pz, radius, height, boxIn) => {
+    const bx = boxIn || { x: px, y: py, z: pz, hw: radius, h: height };
+    const mdx = px - o.x, mdz = pz - o.z, mdy = py + height * 0.5 - o.y;
+    const centreDist = Math.sqrt(mdx * mdx + mdy * mdy + mdz * mdz) || 1;
+    if (fogBlind && centreDist > 2.5) return;                  // cannot aim through dense fog
+    let t = hbRayBox(o, d, bx, padE, reach + 2), score;
+    if (t >= 0) { if (t > reach) return; score = t; }
+    else {
+      if (!touchAssist) return;                                // touch only: the old forgiving cone
+      const fwd = (mdx * d.x + mdy * d.y + mdz * d.z) / centreDist;
+      if (fwd < -0.3) return;
+      const ang = Math.acos(Math.max(-1, Math.min(1, fwd)));
+      if (!(ang < AP.cone && centreDist - radius <= reach)) return;
+      t = Math.max(0, centreDist - radius); score = reach + ang;   // real box hits always win over assisted ones
     }
-    if (fogBlind && minDist > 2.0) return;                   // cannot aim through dense fog
-    if (minDist - radius > reach) return;
-    if (minReach && minDist - radius < minReach) return;      // spear dead zone
+    if (minReach && t < minReach) return;                      // spear dead zone
     if (!canReachTarget(o, px, py, pz, height)) return;       // no hitting through walls
-    const mx = px - o.x, my = py + height * 0.5 - o.y, mz = pz - o.z;
-    const md = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
-    const fwd = (mx * d.x + my * d.y + mz * d.z) / md;
-    if (fwd < -0.3) return;                                   // behind you
-    const ang = Math.acos(Math.max(-1, Math.min(1, fwd)));
-    const okCap = minMiss <= radius + pad, okAng = ang < 0.45 && md - radius <= reach;
-    if (!okCap && !okAng) return;
-    const score = Math.min(minMiss / (radius + pad), ang / 0.45) + minDist * 0.02;
     if (score < bestScore) { bestScore = score; best = { kind, ref }; }
   };
-  animals.concat(vlEnts, cpTargets()).forEach(a => { if (a.alive) consider('animal', a, a.pos.x, a.pos.y, a.pos.z, a.radius || 0.45, a.height || 1.0); });
+  animals.concat(vlEnts, cpTargets()).forEach(a => { if (a.alive) consider('animal', a, a.pos.x, a.pos.y, a.pos.z, a.radius || 0.45, a.height || 1.0, hbMobBox(a)); });
   otherPlayers.forEach((entry, id) => {
     if (!entry || !entry.group) return;
     const g = entry.group.position;
-    consider('player', { id, entry }, g.x, g.y, g.z, 0.4, 1.8);
+    const pb = hbPlayerBox(entry);
+    consider('player', { id, entry }, g.x, g.y, g.z, pb.hw, pb.h, pb);
   });
   return best;
 }
@@ -16813,7 +17026,7 @@ function jcEnchInfo(type) {
     if (tk === 'axe') opts = ['sharpness', 'efficiency', 'fortune', 'silktouch'];
     else if (tk === 'shovel') opts = ['efficiency', 'silktouch'];
     else if (tk) opts = ['efficiency', 'fortune', 'silktouch'];
-    else if (type === 'bow') opts = ['power', 'charge', 'infinity', 'flame'];   // bow-only enchants (+ Unbreaking / Mending below)
+    else if (type === 'bow' || type === 'crossbow') opts = ['power', 'charge', 'infinity', 'flame'];   // bow-only enchants (+ Unbreaking / Mending below)
     else if (type === 'trident') opts = ['loyalty', 'sharpness', 'looting', 'riptide'];   // Loyalty I-III: flies back; Riptide I-III: dash in water / rain (instead of throwing)
     else if (type === 'shield') opts = [];   // shield: Unbreaking / Mending only (added below)
   }
@@ -17268,7 +17481,7 @@ function jcUpdate(dt) {
   else atkTicks = Math.min(atkTicks + jcRdt * 20, st.ticks + 2);
   jcUpdateParts(dt);
   // mobile: holding on a target keeps swinging each time the weapon is fully recharged
-  if (touchMode && mobile.atkHold && isPlaying() && jcStrength(st.ticks) >= 1 && mobileFindTargetAlongAim(5)) mobileTryAttack();
+  if (touchMode && mobile.atkHold && isPlaying()) { const _lk = mobileFindTargetAlongAim(5); if (_lk) { mobileAimNudge(_lk, Math.min(0.5, aimAssistParams().snap * 6 * dt)); if (jcStrength(st.ticks) >= 1) mobileTryAttack(); } }
 
   if (!isPlaying() || player.hp <= 0 || mining.active) {
     atkCdEl.style.display = 'none'; crosshairEl.classList.remove('hot'); return;
@@ -17720,7 +17933,17 @@ playersChannel
       }
       if (isShieldBlockingFront(kdir)) myShieldPulse = 0.25;
       { const _at = payload.attackerId && otherPlayers.get(payload.attackerId); if (_at) lastPvpAttacker = { name: String(_at.name || 'Player'), t: performance.now(), id: payload.attackerId, inv: !!_at.invisible, item: payload.item ? anvilCleanName(payload.item) : null }; }
-      damagePlayer(payload.amount, kdir, payload.knock != null ? payload.knock : 8.5, { axeHit: !!payload.axe, maceHit: !!payload.mace, breach: payload.breach || 0 });
+      let _amt = Number(payload.amount), _kn = payload.knock != null ? Number(payload.knock) : 8.5;
+      if (!isFinite(_amt) || _amt <= 0) return;
+      if (!isFinite(_kn)) _kn = 8.5;
+      _kn = Math.max(0, Math.min(40, _kn));
+      const _tNow = performance.now();
+      if (_tNow < pvpSpawnGrace) return;                    // just respawned: a few seconds of protection
+      if (_kn > 0) {                                         // victim-side hurt immunity (0.3 s): a second hit only deals the extra damage
+        if (_tNow < pvpHurtUntil) { if (_amt <= pvpHurtLast) return; const _ex = _amt - pvpHurtLast; pvpHurtLast = _amt; _amt = _ex; }
+        else { pvpHurtLast = _amt; pvpHurtUntil = _tNow + 300; }
+      }
+      damagePlayer(_amt, kdir, _kn, { axeHit: !!payload.axe, maceHit: !!payload.mace, breach: payload.breach || 0 });
     } else {
       const entry = otherPlayers.get(payload.targetId);
       if (entry) { flashRed(entry.group); if (entry.blocking) entry.shieldPulse = 0.25; }
@@ -19142,7 +19365,7 @@ function runChatCommand(text) {
   const parts = text.slice(1).trim().split(/\s+/);
   const cmd = (parts.shift() || '').toLowerCase();
   const sys = msg => addChatLine('System', msg, true, true);  // command feedback always visible
-  if (!cheatsOn() && !['shop', 'market', 'tpa', 'tpaccept', 'list', 'players', 'help', 'biome'].includes(cmd)) { sys('Cheats are disabled in this world. The world owner can enable them in Settings > World.'); return; }
+  if (!cheatsOn() && !['shop', 'market', 'tpa', 'tpaccept', 'list', 'players', 'help', 'biome', 'private'].includes(cmd)) { sys('Cheats are disabled in this world. The world owner can enable them in Settings > World.'); return; }
   if (cmd === 'gamemode' || cmd === 'gm') {
     const a = (parts[0] || '').toLowerCase();
     const m = (a === 'c' || a === '1' || a === 'creative') ? 'creative' : (a === 's' || a === '0' || a === 'survival') ? 'survival' : null;
@@ -19437,6 +19660,14 @@ function runChatCommand(text) {
     if (!IS_FILE_VERSION) doForcedUpdate(msg);   // website: auto-refresh; file players (receivers) get download prompt
     return;
   }
+  if (cmd === 'private') {
+    const a = (parts[0] || '').toLowerCase();
+    if (a === 'clear') { privateKeys.forEach((r, k) => { world.delete(k); try { markChunkDirty(r.x, r.z); } catch (e) {} }); privateKeys.clear(); savePrivateBlocks(); sys('All your private blocks were removed.'); return; }
+    if (a === 'list') { sys('You have ' + privateKeys.size + ' private block(s) (only you can see them).'); return; }
+    setPrivateMode(a === 'on' ? true : a === 'off' ? false : !privateMode);
+    sys('Private mode is ' + (privateMode ? 'ON: blocks you place are visible and solid only to you.' : 'OFF.') + ' (/private on|off|list|clear, or press H)');
+    return;
+  }
   if (cmd === 'biome') { sys('Biome: ' + biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z))); return; }
   // /give <@s|@a|player> <zombie|skeleton|breeze> [count] - gives mob spawners of that type
   if (cmd === 'give' && parts.length >= 2 && ['zombie', 'skeleton', 'breeze'].includes((parts[1] || '').toLowerCase())) {
@@ -19505,7 +19736,7 @@ function runChatCommand(text) {
     sys('Given Null Totem (10 uses, Null I).');
     return;
   }
-  if (cmd === 'help') { sys('/kick <player> | /shop | /list | /tpa <player> | /tpaccept | /wanted [on|off] | /xp <player|@s|@a> <amount>[L] | /swap | /tp @s <x> <y> <z> | /tp @s <player> | /tp <player> @s | /biome | /spawner [tp] | /village [where] | /summon <entity> [count] | /give <@s|@a|player> <zombie|skeleton|breeze|firework|elytra|mace|golden_apple|wind_charge> [count] | /nulltotem | /spoke | /lettuce | /flame | /wemmbu | /kill <player|@s|@e> | /gojo <player|@s> | /rain on|off|auto | /fog [on|off] | /weather clear|rain|fog|auto | /fill <x1> <y1> <z1> <x2> <y2> <z2> <block> [replace|hollow|keep] [filter] | /update [message]'); return; }
+  if (cmd === 'help') { sys('/private [on|off|list|clear] | /kick <player> | /shop | /list | /tpa <player> | /tpaccept | /wanted [on|off] | /xp <player|@s|@a> <amount>[L] | /swap | /tp @s <x> <y> <z> | /tp @s <player> | /tp <player> @s | /biome | /spawner [tp] | /village [where] | /summon <entity> [count] | /give <@s|@a|player> <zombie|skeleton|breeze|firework|elytra|mace|golden_apple|wind_charge> [count] | /nulltotem | /spoke | /lettuce | /flame | /wemmbu | /kill <player|@s|@e> | /gojo <player|@s> | /rain on|off|auto | /fog [on|off] | /weather clear|rain|fog|auto | /fill <x1> <y1> <z1> <x2> <y2> <z2> <block> [replace|hollow|keep] [filter] | /update [message]'); return; }
   sys('Unknown command: /' + cmd + ' (try /help)');
 }
 
@@ -19727,9 +19958,10 @@ const DBL_FWD_MS = 320;
 
 function setMobileVisible(on) {
   const el = document.getElementById('mobileControls');
-  if (el) el.style.display = (touchMode && on) ? 'block' : 'none';
+  const _ed = !!window.__ctrlEditing;
+  if (el) el.style.display = (touchMode && (on || _ed)) ? 'block' : 'none';
   const hint = document.getElementById('mobileHint');
-  if (hint) hint.style.display = (touchMode && on) ? 'block' : 'none';
+  if (hint) hint.style.display = (touchMode && on && !_ed) ? 'block' : 'none';
 }
 
 function bindHoldButton(id, onDown, onUp) {
@@ -19966,6 +20198,7 @@ function mobileTryAttack() {
   if (typeof startSwing === 'function') startSwing();
   jcTryLunge();
   const found = mobileFindTargetAlongAim(4.5);
+  if (found) mobileAimNudge(found, aimAssistParams().snap);
   if (found && found.kind === 'player') return jcAttackPlayer(found.ref);
   if (found && found.kind === 'animal') return jcAttackAnimal(found.ref);
   return false;
@@ -20064,6 +20297,19 @@ function initMobileControls() {
   bindDir('mBtnLeft', 'left');
   bindDir('mBtnRight', 'right');
   bindHoldButton('mBtnJump', () => { mobile.jump = true; }, () => { mobile.jump = false; });
+  // Attack button: hold = keep swinging at whatever the (assisted) crosshair is on; with a bow/crossbow/trident it draws and releases; with a spear it charges
+  bindHoldButton('mBtnAtk', () => {
+    if (!isPlaying()) return;
+    const h = currentItem();
+    if (eating.active) cancelEating();
+    if (h && (isBowItem(h) || h.type === 'trident')) { mobile.atkBow = true; startBowDraw(); return; }
+    if (h && isSpear(h.type)) { mobile.atkSpear = true; mobileLongPressStart(); return; }
+    mobile.atkHold = true; mobileTryAttack();
+  }, () => {
+    if (mobile.atkBow) { mobile.atkBow = false; releaseBow(); }
+    if (mobile.atkSpear) { mobile.atkSpear = false; mobileLongPressEnd(); }
+    mobile.atkHold = false;
+  });
 
   document.getElementById('mBtnSneak').addEventListener('touchstart', e => {   // toggle: tap to crouch, tap again to stand
     e.preventDefault(); e.stopPropagation();
@@ -20165,11 +20411,11 @@ function initMobileControls() {
       if (tryIgniteLookedTnt()) return;
       const main = mainItem();
       if (offhand) {
-        const mainBow = !!(main && main.type === 'bow');
+        const mainBow = !!(main && isBowItem(main));
         const mainEats = !!(main && ((isFood(main.type) && player.hunger < player.maxHunger) || isDrinkablePotion(main.type)));
-        if (isUseTool(offhand.type) || offhand.type === 'bow') {
+        if (isUseTool(offhand.type) || isBowItem(offhand)) {
           // off-hand tool / bow owns the button, whatever the main hand holds (only a bow in both hands lets the main one draw)
-          if (!(offhand.type === 'bow' && mainBow)) useOffHand = true;
+          if (!(isBowItem(offhand) && mainBow)) useOffHand = true;
         } else if (!mainBow && !mainEats && !mainBlockPlaceable()) {   // a placeable main-hand block still wins, like on PC
           if (isShield(offhand.type)) {
             if (performance.now() >= shieldDisableUntil) { isBlocking = true; blockFromOff = true; return; }
@@ -20500,6 +20746,9 @@ let settings = {
   hitboxes: false,   // draw hitboxes around players and mobs
   maxFps: 120,       // frame-rate cap (0 = unlimited / follow the display). A browser can't go above the monitor's refresh rate.
   mobileMode: 'auto', // 'auto' | 'on' | 'off' — force mobile/PC controls
+  aimAssist: 2,      // mobile aim assist for hitting players/mobs: 0 off .. 3 high
+  ctrlOpacity: 1,    // mobile button opacity
+  layout_l: {}, layout_p: {},   // custom button positions (landscape / portrait): id -> {x, y, s}
 };
 try {
   const raw = localStorage.getItem(SETTINGS_KEY);
@@ -20509,6 +20758,10 @@ try {
 settings.sensitivity = Math.max(0.2, Math.min(3, Number(settings.sensitivity) || 1));
 settings.btnSize = Math.max(0.4, Math.min(3, Number(settings.btnSize) || 1));
 if (settings.ctrl !== 'joy') settings.ctrl = 'classic';
+settings.aimAssist = Number.isFinite(Number(settings.aimAssist)) ? Math.max(0, Math.min(3, Number(settings.aimAssist) | 0)) : 2;
+settings.ctrlOpacity = Math.max(0.25, Math.min(1, Number(settings.ctrlOpacity) || 1));
+if (!settings.layout_l || typeof settings.layout_l !== 'object') settings.layout_l = {};
+if (!settings.layout_p || typeof settings.layout_p !== 'object') settings.layout_p = {};
 settings.brightness = Math.max(50, Math.min(200, Number(settings.brightness) || 100));
 settings.rain = settings.rain !== false;
 if (settings.mobileMode !== 'on' && settings.mobileMode !== 'off') settings.mobileMode = 'auto';
@@ -20569,6 +20822,86 @@ if (mobileModeSelect) {
 }
 if (typeof applyTouchMode === 'function') applyTouchMode();
 document.getElementById('fullscreenBtn').addEventListener('click', () => toggleFullscreen());
+{ const sel = document.getElementById('aimAssistSelect'); if (sel) { sel.value = String(settings.aimAssist); sel.addEventListener('change', () => { settings.aimAssist = parseInt(sel.value, 10) || 0; saveSettings(); }); } }
+
+// ================= Touch layout editor: drag, resize and fade every on-screen button =================
+const CTRL_UNITS = ['dpad', 'joyBase', 'mBtnAtk', 'mBtnSneak', 'mBtnJump', 'mBtnInv', 'mBtnDrop', 'mBtnChat', 'mBtnView', 'mBtnLClick', 'mBtnRClick', 'mBtnRun', 'mBtnCrouch', 'mBtnJump2'];
+let ctrlSelId = null, ctrlDrag = null;
+function ctrlOrient() { return window.innerWidth >= window.innerHeight ? 'layout_l' : 'layout_p'; }
+function ctrlLayout() { const k = ctrlOrient(); if (!settings[k]) settings[k] = {}; return settings[k]; }
+function applyCtrlLayout() {
+  document.documentElement.style.setProperty('--ctrl-op', String(settings.ctrlOpacity));
+  const L = ctrlLayout(), vw = window.innerWidth, vh = window.innerHeight;
+  for (const id of CTRL_UNITS) {
+    const el = document.getElementById(id); if (!el) continue;
+    const u = L[id];
+    el.style.translate = u ? ((u.x || 0) + 'px ' + (u.y || 0) + 'px') : '';
+    el.style.scale = (u && u.s && u.s !== 1) ? String(u.s) : '';
+    if (u && el.getClientRects().length) {          // keep every button reachable on screen (after rotating, or on a smaller phone)
+      const r = el.getBoundingClientRect(); let dx = 0, dy = 0;
+      if (r.left < 4) dx = 4 - r.left; else if (r.right > vw - 4) dx = vw - 4 - r.right;
+      if (r.top < 4) dy = 4 - r.top; else if (r.bottom > vh - 4) dy = vh - 4 - r.bottom;
+      if (dx || dy) { u.x = (u.x || 0) + dx; u.y = (u.y || 0) + dy; el.style.translate = u.x + 'px ' + u.y + 'px'; }
+    }
+  }
+}
+function ctrlUnitOf(node) { let el = node; while (el && el !== document.body) { if (el.id && CTRL_UNITS.indexOf(el.id) >= 0) return el; el = el.parentElement; } return null; }
+function ctrlSelect(id) {
+  ctrlSelId = id;
+  CTRL_UNITS.forEach(u => { const el = document.getElementById(u); if (el) el.classList.toggle('ctrlSel', u === id); });
+  const h = document.getElementById('ctrlEditHint'); if (h) h.textContent = id ? 'Selected - drag to move, use - / + to resize' : 'Drag a button to move it. Tap to select.';
+}
+function ctrlEditStart() {
+  window.__ctrlEditing = true; document.body.classList.add('ctrl-edit');
+  CTRL_UNITS.forEach(u => { const el = document.getElementById(u); if (el) el.classList.add('ctrlUnit'); });
+  closeSettings(); setMobileVisible(true); ctrlSelect(null);
+  document.getElementById('ctrlOpacity').value = String(settings.ctrlOpacity);
+  document.getElementById('ctrlEditBar').style.display = 'flex';
+  mobile.fwd = mobile.back = mobile.left = mobile.right = mobile.jump = false; mobile.atkHold = false;
+  applyCtrlLayout();
+}
+function ctrlEditEnd() {
+  window.__ctrlEditing = false; document.body.classList.remove('ctrl-edit'); ctrlDrag = null;
+  CTRL_UNITS.forEach(u => { const el = document.getElementById(u); if (el) el.classList.remove('ctrlUnit', 'ctrlSel'); });
+  document.getElementById('ctrlEditBar').style.display = 'none';
+  saveSettings(); setMobileVisible(gameStarted && !menusOpen()); openSettings();
+}
+(function ctrlEditorWire() {
+  const bar = document.getElementById('ctrlEditBar');
+  const inBar = e => !!(e.target && e.target.closest && e.target.closest('#ctrlEditBar'));
+  const begin = (x, y, target) => {
+    let el = ctrlUnitOf(target);
+    if (!el) { const top = document.elementFromPoint(x, y); el = ctrlUnitOf(top); }
+    if (!el) { ctrlSelect(null); return; }
+    ctrlSelect(el.id);
+    const L = ctrlLayout(); const u = L[el.id] || (L[el.id] = { x: 0, y: 0, s: 1 });
+    ctrlDrag = { id: el.id, sx: x, sy: y, ox: u.x || 0, oy: u.y || 0 };
+  };
+  const move = (x, y) => { if (!ctrlDrag) return; const u = ctrlLayout()[ctrlDrag.id]; u.x = ctrlDrag.ox + (x - ctrlDrag.sx); u.y = ctrlDrag.oy + (y - ctrlDrag.sy); applyCtrlLayout(); };
+  const end = () => { if (ctrlDrag) { ctrlDrag = null; saveSettings(); } };
+  const block = e => { if (!window.__ctrlEditing || inBar(e)) return false; if (e.type.indexOf('pointer') !== 0) e.preventDefault(); e.stopImmediatePropagation(); return true; };   // (preventDefault on pointerdown would cancel the mouse/touch events we need)
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'click', 'pointerdown', 'pointermove', 'pointerup', 'contextmenu', 'wheel'].forEach(type => {
+    document.addEventListener(type, e => {
+      if (!window.__ctrlEditing || inBar(e)) return;
+      block(e);
+      if (type === 'touchstart') { const t = e.changedTouches[0]; if (t && !ctrlDrag) { begin(t.clientX, t.clientY, e.target); ctrlDrag && (ctrlDrag.tid = t.identifier); } }
+      else if (type === 'touchmove') { for (const t of e.changedTouches) if (ctrlDrag && t.identifier === ctrlDrag.tid) move(t.clientX, t.clientY); }
+      else if (type === 'touchend' || type === 'touchcancel') { for (const t of e.changedTouches) if (ctrlDrag && t.identifier === ctrlDrag.tid) end(); }
+      else if (type === 'mousedown') begin(e.clientX, e.clientY, e.target);
+      else if (type === 'mousemove') move(e.clientX, e.clientY);
+      else if (type === 'mouseup') end();
+    }, { capture: true, passive: false });
+  });
+  const size = d => { if (!ctrlSelId) return; const L = ctrlLayout(); const u = L[ctrlSelId] || (L[ctrlSelId] = { x: 0, y: 0, s: 1 }); u.s = Math.max(0.5, Math.min(2.5, Math.round(((u.s || 1) + d) * 100) / 100)); applyCtrlLayout(); saveSettings(); };
+  document.getElementById('ctrlMinus').addEventListener('click', () => size(-0.1));
+  document.getElementById('ctrlPlus').addEventListener('click', () => size(0.1));
+  document.getElementById('ctrlOpacity').addEventListener('input', e => { settings.ctrlOpacity = parseFloat(e.target.value) || 1; applyCtrlLayout(); saveSettings(); });
+  document.getElementById('ctrlReset').addEventListener('click', () => { settings[ctrlOrient()] = {}; settings.ctrlOpacity = 1; document.getElementById('ctrlOpacity').value = '1'; applyCtrlLayout(); saveSettings(); ctrlSelect(null); });
+  document.getElementById('ctrlDone').addEventListener('click', ctrlEditEnd);
+  document.getElementById('ctrlEditBtn').addEventListener('click', ctrlEditStart);
+  window.addEventListener('resize', applyCtrlLayout); window.addEventListener('orientationchange', () => setTimeout(applyCtrlLayout, 250));
+  applyCtrlLayout(); setInterval(() => { if (!ctrlDrag) applyCtrlLayout(); }, 1500);
+})();
 
 const coordsDisplay = document.getElementById('coordsDisplay');
 const settingsOverlay = document.getElementById('settingsOverlay');
@@ -20753,7 +21086,7 @@ function updateHitboxes() {
       if (!_hbLoaded(g.x, g.z)) return;
       if (!inRenderDistXZ(g.x, g.z)) return;
       if (entry.invisible) return;   // invisible players show no hitbox
-      _hbBox('player', g.x, g.y, g.z, 0.4, 1.8);
+      const _pb = hbPlayerBox(entry); _hbBox('player', g.x, g.y, g.z, _pb.hw, _pb.h);
     });
     if (thirdPerson && !(typeof hasInvisibility === 'function' && hasInvisibility())) _hbBox('self', player.pos.x, player.pos.y, player.pos.z, player.radius || 0.3, player.height || 1.8);
   }
@@ -21682,7 +22015,7 @@ canvas.addEventListener('mousedown', e => {
   }
   // Off-hand pickaxe / axe / sword / shovel / hoe / spear / bow: right-click uses it, whatever the main hand holds
   // (tool, bow or a placeable block). Only a bow in BOTH hands lets the main one draw.
-  if (isUseTool(offhand.type) || (offhand.type === 'bow' && !(mainHeld && mainHeld.type === 'bow'))) { useOffHand = true; return; }
+  if (isUseTool(offhand.type) || (isBowItem(offhand) && !(mainHeld && isBowItem(mainHeld)))) { useOffHand = true; return; }
   // Off-hand wind charge works even with a mace/tool in the main hand
   if (offhand.type === 'wind_charge') {
     if (typeof throwSplashPotion === 'function' && throwSplashPotion()) { e.stopImmediatePropagation(); return; }
@@ -21694,7 +22027,7 @@ canvas.addEventListener('mousedown', e => {
   if (mainBlockPlaceable()) return;                   // block in the main hand: place it (off-hand item stays put)
   if (isFood(offhand.type) || isDrinkablePotion(offhand.type)) { if (!tryIgniteLookedTnt()) startEating(true); e.stopImmediatePropagation(); return; }
   if (isShield(offhand.type) && performance.now() >= shieldDisableUntil) { isBlocking = true; blockFromOff = true; e.stopImmediatePropagation(); return; }
-  if (mainHeld && mainHeld.type === 'bow') return;   // bow in main hand: let the draw handler take the right-click
+  if (mainHeld && isBowItem(mainHeld)) return;   // bow in main hand: let the draw handler take the right-click
   if (mainHandOwnsRightClick()) return;               // tool / totem in the main hand: no off-hand block placing
   useOffHand = true;   // right-click acts with the off-hand item directly (no swap): mine / attack / place / use
 });
@@ -24672,7 +25005,9 @@ function animate() {
 
   if (isPlaying()) {
     // Widen FOV slightly while sprinting for speed feedback, ease back otherwise.
-    const baseFov = Number(settings.fov) || 75, targetFov = sprinting ? baseFov + 7 : baseFov;
+    const baseFov = Number(settings.fov) || 75;
+    let targetFov = sprinting ? baseFov + 7 : baseFov;
+    if (typeof glide !== 'undefined' && glide.on) targetFov = baseFov + Math.min(16, Math.hypot(glide.vx, glide.vz, glide.vy) * 20 * 0.4 + (glide.boostT > 0 ? 3 : 0));   // elytra speed feel
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
     camera.updateProjectionMatrix();
   }
@@ -24729,8 +25064,8 @@ function animate() {
   // Smooth raise / lower of the shield guard (ease toward 1 while blocking, 0 otherwise)
   blockAmt += ((blockingWithShield ? 1 : 0) - blockAmt) * Math.min(1, dt * 12);
   if (!thirdPerson) {
-    setHeldVisual(viewModelState, viewModelGroup, heldNow ? heldNow.type : null, heldNow && heldNow.ench);
-    setHeldVisual(viewModelOffState, viewModelOffGroup, offNow ? offNow.type : null, offNow && offNow.ench);
+    setHeldVisual(viewModelState, viewModelGroup, heldNow ? crossbowVisual(heldNow) : null, heldNow && heldNow.ench);
+    setHeldVisual(viewModelOffState, viewModelOffGroup, offNow ? crossbowVisual(offNow) : null, offNow && offNow.ench);
 
     // ---- Main (right) hand ----
     let vx = 0.46, vy = -0.47, vz = -0.60, rx = 0.2, ry = -0.6, rz = -0.15;   // vy was -0.37: items now sit a bit lower
@@ -24935,9 +25270,36 @@ animate();
       m[g + '_' + p] = [(g === 'gold' ? 'golden' : g) + '_' + p, g + '_' + p];
     return m;
   })();
+
+  // ---- more blocks / items the custom pack can restyle (Java name first, Bedrock after) ----
+  Object.assign(BLOCKS, {
+    bedrock: ['bedrock'], obsidian: ['obsidian'], netherrack: ['netherrack'], ladder: ['ladder'], lava: ['lava_still', 'lava'], nether_portal: ['nether_portal', 'portal'],
+    sugar_cane: ['sugar_cane', 'reeds'], shulker_box: ['purple_shulker_box', 'shulker_top'],
+    deepslate: ['deepslate'], deepslate_top: ['deepslate_top'], cobbled_deepslate: ['cobbled_deepslate'],
+    emerald_ore: ['emerald_ore'], lapis_ore: ['lapis_ore'], nether_gold_ore: ['nether_gold_ore'], nether_quartz_ore: ['nether_quartz_ore', 'quartz_ore'],
+    deepslate_coal_ore: ['deepslate_coal_ore'], deepslate_iron_ore: ['deepslate_iron_ore'], deepslate_gold_ore: ['deepslate_gold_ore'], deepslate_diamond_ore: ['deepslate_diamond_ore'],
+    deepslate_redstone_ore: ['deepslate_redstone_ore'], deepslate_emerald_ore: ['deepslate_emerald_ore'], deepslate_lapis_ore: ['deepslate_lapis_ore'],
+    ancient_debris_side: ['ancient_debris_side'], ancient_debris_top: ['ancient_debris_top'],
+    anvilSide: ['anvil', 'anvil_base'], anvilTop: ['anvil_top', 'anvil_top_damaged_0'], anvilTopChipped: ['chipped_anvil_top', 'anvil_top_damaged_1'], anvilTopDamaged: ['damaged_anvil_top', 'anvil_top_damaged_2'],
+    pistonSide: ['piston_side'], pistonTop: ['piston_top', 'piston_top_normal'], pistonTopSticky: ['piston_top_sticky'], pistonBottom: ['piston_bottom'], pistonInner: ['piston_inner'],
+    smithing_table_top: ['smithing_table_top'], smithing_table_bottom: ['smithing_table_bottom'], smithing_table_side: ['smithing_table_side'], smithing_table_front: ['smithing_table_front'],
+    campfire: ['campfire_log_lit', 'campfire_log'], campfireTop: ['campfire_log_lit', 'campfire_log']
+  });
+  Object.assign(ITEMS, {
+    crossbow: ['crossbow_standby'], crossbow_arrow: ['crossbow_arrow'], crossbow_firework: ['crossbow_firework'],
+    crossbow_pulling_0: ['crossbow_pulling_0'], crossbow_pulling_1: ['crossbow_pulling_1'], crossbow_pulling_2: ['crossbow_pulling_2'],
+    lapis_lazuli: ['lapis_lazuli', 'dye_powder_blue'], quartz: ['quartz'], emerald: ['emerald'], string: ['string'], paper: ['paper'], gunpowder: ['gunpowder'], sugar: ['sugar'],
+    sugar_cane: ['sugar_cane', 'reeds'], sapling: ['oak_sapling', 'sapling_oak'], raw_meat: ['beef', 'beef_raw'], cooked_meat: ['cooked_beef', 'beef_cooked'],
+    netherite_scrap: ['netherite_scrap'], netherite_ingot: ['netherite_ingot'], netherite_upgrade_smithing_template: ['netherite_upgrade_smithing_template', 'smithing_template_netherite_upgrade'],
+    bucket: ['bucket', 'bucket_empty'], water_bucket: ['water_bucket', 'bucket_water'], lava_bucket: ['lava_bucket', 'bucket_lava'],
+    boat: ['oak_boat', 'boat_oak', 'boat'], minecart: ['minecart', 'minecart_normal'], tnt_minecart: ['tnt_minecart', 'minecart_tnt'],
+    flint_and_steel: ['flint_and_steel'], glass_bottle: ['glass_bottle'], brewing_stand: ['brewing_stand'],
+    elytra: ['elytra'], elytra_broken: ['broken_elytra', 'elytra_broken'], firework: ['firework_rocket', 'fireworks'], firework_2: ['firework_rocket', 'fireworks'], firework_3: ['firework_rocket', 'fireworks']
+  });
+  for (const t of ['helmet', 'chestplate', 'leggings', 'boots', 'sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'spear']) ITEMS['netherite_' + t] = ['netherite_' + t];
   // blocks that must stay see-through (everything else is made opaque, the game draws them with opaque materials)
-  const SEE_THROUGH = /^(sapling|tall_grass|cobweb|wheat_\d|torch|fire|door|birchDoor|trapdoor|birchTrapdoor|water)/;
-  const TINTS = { grassTop: '#8fc060', grassSide: '#8fc060', tall_grass: '#8fc060', leaves: '#72ad45', birch_leaves: '#80a755', water: '#3f76e4' };
+  const SEE_THROUGH = /^(sapling|tall_grass|cobweb|wheat_\d|torch|fire|door|birchDoor|trapdoor|birchTrapdoor|water|ladder|sugar_cane|nether_portal)/;
+  const TINTS = { grassTop: '#8fc060', grassSide: '#8fc060', tall_grass: '#8fc060', leaves: '#72ad45', birch_leaves: '#80a755', water: '#3f76e4', sugar_cane: '#8fc060' };
   const NO_TINT_OVERLAY_KEYS = {};
 
   const snap = {};        // original block canvases, captured before the first custom pack is applied
@@ -25083,16 +25445,41 @@ animate();
         if (paintBlock(kS, side) && paintBlock(kT, top)) nb += 2;
       } catch (e) {}
     }
+    // glass: the game keeps 16 connected-edge variants, give all of them the pack's glass
+    try {
+      const gi = await fetchImg(pack, 'block', ['glass']);
+      if (gi && typeof GLASS_TEX !== 'undefined') {
+        for (let i = 0; i < GLASS_TEX.length; i++) { const t = GLASS_TEX[i]; if (!t || !t.image) continue; if (!snap['glass#' + i]) { const c = document.createElement('canvas'); c.width = t.image.width; c.height = t.image.height; c.getContext('2d').drawImage(t.image, 0, 0); snap['glass#' + i] = c; }
+          const f = frameOf(gi), sz = pot(f.w), cv = t.image; cv.width = sz; cv.height = sz; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(gi, 0, 0, f.w, f.h, 0, 0, sz, sz); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; }
+        nb++;
+      }
+    } catch (e) {}
     for (const k in ITEMS) {
       const img = await fetchImg(pack, 'item', ITEMS[k]);
       if (img && paintItem(k, img)) ni++;
     }
+    // potions: Java draws the bottle and tints a separate overlay with the potion colour
+    try {
+      const pb = await fetchImg(pack, 'item', ['potion', 'potion_bottle_empty']), po = await fetchImg(pack, 'item', ['potion_overlay']);
+      const sb = await fetchImg(pack, 'item', ['splash_potion', 'potion_bottle_splash']);
+      const glass = await fetchImg(pack, 'item', ['glass_bottle', 'potion_bottle_empty']);
+      for (const k in ITEM_INFO) {
+        const inf = ITEM_INFO[k]; if (!inf || !inf.potion) continue;
+        const base = inf.splash ? (sb || pb) : pb; if (!base) continue;
+        const col = (typeof POTION_SPRITE_COLORS !== 'undefined' && POTION_SPRITE_COLORS[inf.potion]) || '#aa88ff';
+        const f = frameOf(base), n = 16, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        g.drawImage(base, 0, 0, f.w, f.h, 0, 0, n, n);
+        if (po) { const o = document.createElement('canvas'); o.width = o.height = n; const og = o.getContext('2d'); og.imageSmoothingEnabled = false; const fo = frameOf(po); og.drawImage(po, 0, 0, fo.w, fo.h, 0, 0, n, n); og.globalCompositeOperation = 'source-in'; og.fillStyle = col; og.fillRect(0, 0, n, n); g.drawImage(o, 0, 0); }
+        if (!(k in itemSnap)) itemSnap[k] = _sprite16Cache[k];
+        _sprite16Cache[k] = c; ni++;
+      }
+    } catch (e) {}
     capture = false; bust();
     return { edition: pack.edition, nb, ni, tga: pack.tga };
   }
   function resetToDefault() {
     for (const k in snap) {
-      const t = TEX[k], cv = t.image, s = snap[k];
+      const t = k.indexOf('glass#') === 0 ? GLASS_TEX[+k.slice(6)] : TEX[k]; if (!t) continue; const cv = t.image, s = snap[k];
       cv.width = s.width; cv.height = s.height; cv.getContext('2d').drawImage(s, 0, 0);
       t.needsUpdate = true;
     }
