@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BASE SIEGE — MENU</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:#04080f;color:#2a4a6a;font-family:'Share Tech Mono',monospace;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:22px;
+  padding:48px 16px 40px;overflow-x:hidden;overflow-y:auto;position:relative;
+}
+/* subtle grid + glow, same palette as the game */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse at 50% 0%,#00ff8814,transparent 60%),
+    linear-gradient(#0e203033 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,#0e203033 1px,transparent 1px) 0 0/40px 40px;
+}
+body>*{position:relative;z-index:1;}
+
+.ss-title{font-family:'Orbitron',sans-serif;font-size:38px;font-weight:900;letter-spacing:10px;color:#00ff88;text-shadow:0 0 40px #00ff8877,0 0 80px #00ff8833;text-align:center;}
+.ss-sub{font-size:11px;color:#2a5a4a;letter-spacing:4px;text-align:center;}
+.ss-ver{font-size:9px;color:#1a2a1a;letter-spacing:3px;margin-top:-14px;text-align:center;}
+
+.ss-box{background:#060c18;border:1px solid #0e2030;padding:28px 36px;display:flex;flex-direction:column;gap:16px;width:100%;max-width:480px;}
+.ss-sh{font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:4px;color:#1a3a2a;border-bottom:1px solid #0e2030;padding-bottom:6px;}
+.ss-tip{font-size:9px;color:#1a3a2a;text-align:center;letter-spacing:1px;}
+
+/* primary button — same as BEGIN SIEGE */
+.ss-begin{
+  display:block;text-decoration:none;font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:4px;
+  background:#061a0e;border:1px solid #00ff88;color:#00ff88;padding:16px 14px;cursor:pointer;width:100%;
+  transition:all .2s;text-align:center;
+}
+.ss-begin:hover{background:#00ff88;color:#04080f;box-shadow:0 0 30px #00ff8844;}
+.ss-begin.wip{background:#1a1400;border-color:#ffcc00;color:#ffcc00;}
+.ss-begin.wip:hover{background:#ffcc00;color:#04080f;box-shadow:0 0 30px #ffcc0044;}
+.ss-begin small{display:block;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;margin-top:6px;opacity:.7;}
+
+/* version rows — same as .ss-mode buttons */
+.ss-modes{display:flex;flex-direction:column;gap:8px;}
+.ss-mode{
+  display:block;text-decoration:none;background:#04090f;border:1px solid #0e2030;color:#2a4a6a;
+  font-family:'Share Tech Mono',monospace;font-size:11px;padding:12px 8px;cursor:pointer;text-align:center;
+  transition:all .15s;letter-spacing:1px;line-height:1.5;
+}
+.ss-mode:hover{border-color:var(--mc,#ffcc00);color:var(--mc,#ffcc00);background:#060e1a;}
+.ss-mode-desc{display:block;font-size:9px;color:#1a3a2a;}
+.ss-mode:hover .ss-mode-desc{color:#5a4a1a;}
+.ss-empty{font-size:10px;color:#1a3a2a;text-align:center;line-height:1.8;padding:10px 0;letter-spacing:1px;}
+
+/* tag chips */
+.tag{font-size:8px;letter-spacing:2px;padding:1px 6px;border:1px solid currentColor;margin-left:6px;vertical-align:middle;}
+
+@media (max-width:600px){
+  .ss-title{font-size:24px;letter-spacing:5px;}
+  .ss-box{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="ss-title">BASE SIEGE</div>
+<div class="ss-ver" id="ver-line">MENU</div>
+<div class="ss-sub">CHOOSE A VERSION AND DEFEND THE BASE</div>
+
+<div class="ss-box">
+  <div class="ss-sh">── CHOOSE VERSION ─────────────</div>
+  <a class="ss-begin" id="cur-btn" href="#">▶ PLAY CURRENT VERSION<small id="cur-sub"></small></a>
+  <a class="ss-begin wip" id="wip-btn" href="#">⚠ PLAY W.I.P VERSION<small id="wip-sub"></small></a>
+
+  <div class="ss-sh" style="margin-top:6px;">── OLD VERSIONS ───────────────</div>
+  <div class="ss-modes" id="old-list"></div>
+</div>
+
+<div class="ss-tip">SAVES &amp; SETTINGS ARE SHARED BETWEEN VERSIONS ON THE SAME BROWSER · OLD VERSIONS MAY MISS NEW FEATURES</div>
+
+<script>
+/* ════════════════════════════════════════════════════════
+   EDIT HERE — this is the only part you need to change.
+   file  = html file name in the same folder as this menu
+   name  = label shown on the button
+   desc  = small text under the label
+   color = optional hover colour
+   ════════════════════════════════════════════════════════ */
+var CURRENT = {
+  file: 'base-siege-v0.3.html',
+  name: 'v0.3',
+  desc: 'Stable version · recommended'
+};
+
+var WIP = {
+  file: 'base-siege-reborn.html',
+  name: 'v0.5',
+  desc: 'Work in progress · new stuff, bugs may happen'
+};
+
+var OLD_VERSIONS = [
+  { file:'base-siege.html', name:'ORIGINAL BASE SIEGE', desc:'Old version', color:'#ffcc00' }
+  /* add more old versions here, e.g.
+  ,{ file:'basesiege-v20.html', name:'v20.0', desc:'Classic version', color:'#ff8800' }
+  */
+];
+
+/* ── build the page from the lists above ── */
+(function(){
+  function setBtn(id,subId,v,label){
+    var el=document.getElementById(id);
+    el.href=v.file;
+    el.firstChild.nodeValue=label+' — '+v.name;
+    document.getElementById(subId).textContent=v.desc||'';
+  }
+  setBtn('cur-btn','cur-sub',CURRENT,'▶ PLAY CURRENT');
+  setBtn('wip-btn','wip-sub',WIP,'⚠ PLAY W.I.P');
+  document.getElementById('ver-line').textContent='MENU';
+  document.title='BASE SIEGE — MENU';
+
+  var list = document.getElementById('old-list');
+  if(!OLD_VERSIONS.length){
+    list.innerHTML = '<div class="ss-empty">NO OLD VERSIONS ADDED YET<br>add them to OLD_VERSIONS in this file</div>';
+    return;
+  }
+  OLD_VERSIONS.forEach(function(v){
+    var a = document.createElement('a');
+    a.className = 'ss-mode';
+    a.href = v.file;
+    if(v.color) a.style.setProperty('--mc', v.color);
+    a.innerHTML = '';
+    a.appendChild(document.createTextNode('◆ ' + v.name));
+    var d = document.createElement('span');
+    d.className = 'ss-mode-desc';
+    d.textContent = v.desc || '';
+    a.appendChild(d);
+    list.appendChild(a);
+  });
+})();
+</script>
+</body>
+</html>
