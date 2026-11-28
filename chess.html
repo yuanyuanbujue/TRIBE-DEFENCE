@@ -1454,8 +1454,8 @@ function emptyBoard(){ board = Array.from({length:ROWS},()=>Array(COLS).fill(nul
 
 // ---- Setup: Chess uses columns 0-7 (col 8 left empty), rows 9/8 (P1) and 0/1 (P2) ----
 function setupChess(player, buffed){
-  // Player 2's chess army is flipped left-to-right (King/Queen swap files) so the two armies are mirror images.
-  const backRow = player===2 ? ['R','N','B','K','Q','B','N','R'] : ['R','N','B','Q','K','B','N','R'];
+  // Normal chess placement for both players (Queen on d-file, King on e-file) — no mirroring.
+  const backRow = ['R','N','B','Q','K','B','N','R'];
   const row = rowFor(player,0), pawnRow = rowFor(player,1);
   for(let c=0;c<8;c++){
     board[row][c]={faction:'chess',type:backRow[c],player,isLeader:backRow[c]==='K',hasMoved:false};
@@ -1677,7 +1677,7 @@ function getMoves(r,c,inChain,fast){
         if(inBounds(nr,nc) && (!board[nr][nc]||board[nr][nc].player!==piece.player)) moves.push({r:nr,c:nc,capture:!!board[nr][nc]});
       }
       // castling: king & rook unmoved, path empty, king not in check and doesn't pass through check
-      if(!fast && !inChain && !piece.hasMoved && c===(piece.player===2?3:4) && COLS>=8){
+      if(!fast && !inChain && !piece.hasMoved && c===4 && COLS>=8){
         const pl=piece.player;
         if(!inCheck(board,pl)){
           [0,7].forEach(rc=>{
@@ -3104,6 +3104,7 @@ function render(){
       const mv = legalMoves.find(m=>m.r===r&&m.c===c);
       if(mv){
         cell.classList.add(mv.capture?'capture-move':'legal-move');
+        if(mv.ep){ cell.title='En passant — captures the pawn that just passed'; }
         if(mv.castle){ cell.classList.remove('legal-move'); cell.classList.add('castle-move'); cell.title='Castling available — move the king here to castle'; cell.setAttribute('aria-label','Castling available'); }
       }
       if(lt){
