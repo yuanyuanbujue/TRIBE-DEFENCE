@@ -1163,7 +1163,7 @@ function leaveRoom(){
   window.myRole = null;
   window.roomCode = null;
   window.roomSeq = 0;
-  window.roomData = null; window.roomStamp = null; window.connOk = false; window.onlinePrev = null; window.seenResId = null; window.seenReqId = null;
+  window.roomData = null; window.roomStamp = null; window.connOk = false; window.onlinePrev = null; window.seenResId = null; window.seenReqId = null; window.reqCooldown={undo:0,draw:0}; window.declinedAt={undo:0,draw:0}; { const m=document.getElementById('reqModal'); if(m) m.style.display='none'; }
   oppHbStamp = null; oppIdle = false; oppMeta = '';
   setSearchingUI(false);
   updateConnBadge();
@@ -1504,7 +1504,9 @@ function snapOnline(){
   return { board:J(board), ep:board.ep?J(board.ep):null, player:currentPlayer, buffs:J(buffs), hands:J(hands), rep:J(window.repCounts||{}),
            lastTurn:lastTurn?J(lastTurn):null, abil:window.abilState?J(window.abilState):null, trail:window.lsTrail?J(window.lsTrail):{1:[],2:[]}, notice:window.abilNotice||'' };
 }
-window.reqCooldown = {undo:0, draw:0};
+window.reqCooldown = {undo:0, draw:0};   // asker side: blocked until this time after a denial
+window.declinedAt = {undo:0, draw:0};    // responder side: when I last denied each kind
+const REQ_LOCK_MS = 120000;              // after a denial the same request is blocked for 2 minutes
 function pendingReq(){
   const rq = window.roomData && window.roomData.req;
   return (rq && rq.status==='pending' && rq.baseSeq===window.roomSeq) ? rq : null;
@@ -1520,9 +1522,14 @@ function updateOnlineReqUI(){
   const rq = on ? pendingReq() : null;
   ub.style.display = db.style.display = on ? '' : 'none';
   const canU = on && !rq && canOnlineUndo(), canD = on && !rq;
-  ub.disabled=!canU; ub.style.opacity=canU?'':'.45';
-  db.disabled=!canD; db.style.opacity=canD?'':'.45';
+  const lockU=Date.now()<window.reqCooldown.undo, lockD=Date.now()<window.reqCooldown.draw;
+  ub.disabled=!canU||lockU; ub.style.opacity=(canU&&!lockU)?'':'.45';
+  db.disabled=!canD||lockD; db.style.opacity=(canD&&!lockD)?'':'.45';
+  ub.textContent = lockU ? '↶ Undo denied — wait' : '↶ Request Undo';
+  db.textContent = lockD ? '🤝 Draw denied — wait' : '🤝 Offer Draw';
   ub.title = canU ? 'Ask your opponent to let you take back your last move' : 'You can only ask right after your own move, before your opponent replies';
+  const modal = ensureReqModal();
+  if(!rq || rq.from===window.myRole){ modal.style.display='none'; }
   if(!rq){ bn.style.display='none'; return; }
   const label = rq.type==='undo' ? 'take back their last move' : 'draw the game';
   bn.style.display='';
@@ -1530,14 +1537,37 @@ function updateOnlineReqUI(){
     bn.innerHTML = `⏳ Waiting for your opponent to answer your ${rq.type==='undo'?'undo':'draw'} request… <button type="button" id="reqCancelBtn" style="margin-left:8px;padding:4px 10px;border-radius:8px;border:1px solid #6a7a9a;background:#1c2433;color:#fff;cursor:pointer;">Cancel</button>`;
     document.getElementById('reqCancelBtn').onclick = cancelOnlineReq;
   } else {
-    bn.innerHTML = `${rq.type==='undo'?'↶':'🤝'} Your opponent asks to ${label}. <button type="button" id="reqAcceptBtn" style="margin:0 4px 0 8px;padding:4px 12px;border-radius:8px;border:0;background:#2f9e5c;color:#fff;font-weight:700;cursor:pointer;">Accept</button><button type="button" id="reqDeclineBtn" style="padding:4px 12px;border-radius:8px;border:0;background:#a63a3a;color:#fff;font-weight:700;cursor:pointer;">Decline</button>`;
+    bn.style.display='none';
+    // centred modal: covers the whole screen, so the board can't be touched until the player answers
+    document.getElementById('reqModalIcon').textContent = rq.type==='undo' ? '↶' : '🤝';
+    document.getElementById('reqModalTitle').textContent = rq.type==='undo' ? 'Undo request' : 'Draw offer';
+    document.getElementById('reqModalText').textContent = rq.type==='undo'
+      ? 'Your opponent wants to take back their last move. Do you allow it?'
+      : 'Your opponent offers a draw. Do you accept and end the game as a draw?';
+    modal.style.display='flex';
     document.getElementById('reqAcceptBtn').onclick = ()=>answerOnlineReq(true);
     document.getElementById('reqDeclineBtn').onclick = ()=>answerOnlineReq(false);
   }
 }
+function ensureReqModal(){
+  let m=document.getElementById('reqModal');
+  if(m) return m;
+  m=document.createElement('div'); m.id='reqModal';
+  m.style.cssText='display:none;position:fixed;inset:0;z-index:5000;align-items:center;justify-content:center;background:rgba(5,8,14,.78);backdrop-filter:blur(3px);padding:16px;';
+  m.innerHTML=`<div style="max-width:380px;width:100%;text-align:center;background:#1c2433;border:2px solid #4a6fa5;border-radius:16px;padding:24px 22px;color:#eaf2ff;box-shadow:0 12px 40px rgba(0,0,0,.6);">
+    <div id="reqModalIcon" style="font-size:2.6em;line-height:1;"></div>
+    <h2 id="reqModalTitle" style="margin:10px 0 6px;"></h2>
+    <p id="reqModalText" style="margin:0 0 18px;opacity:.9;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="reqAcceptBtn" style="flex:1;padding:12px;border-radius:10px;border:0;background:#2f9e5c;color:#fff;font-weight:800;font-size:1em;cursor:pointer;">✔ Accept</button>
+      <button type="button" id="reqDeclineBtn" style="flex:1;padding:12px;border-radius:10px;border:0;background:#a63a3a;color:#fff;font-weight:800;font-size:1em;cursor:pointer;">✖ Deny</button>
+    </div></div>`;
+  document.body.appendChild(m);
+  return m;
+}
 async function sendOnlineReq(type){
   if(!window.onlineActive || gameOver || !window.roomCode) return;
-  if(Date.now() < window.reqCooldown[type]){ showToast('Please wait a few seconds before asking again.'); return; }
+  if(Date.now() < window.reqCooldown[type]){ const sec=Math.ceil((window.reqCooldown[type]-Date.now())/1000); showToast(`Your opponent denied that. You can ask again in ${sec}s.`); return; }
   if(type==='undo' && !canOnlineUndo()){ showToast('You can only ask to undo right after your own move.'); return; }
   const snap = type==='undo' ? window.onlinePrev.snap : null;
   const room = await kvGet(roomKey(window.roomCode));
@@ -1568,6 +1598,7 @@ async function answerOnlineReq(accept){
   delete room.req;
   room.reqResult = {id:rq.id, type:rq.type, from:rq.from, result: accept?'accepted':'declined'};
   if(!accept){
+    window.declinedAt[rq.type] = Date.now();
     window.roomData = room; await kvSet(roomKey(window.roomCode), room); updateOnlineReqUI(); return;
   }
   if(rq.type==='draw'){
@@ -1595,9 +1626,13 @@ function processOnlineReq(room){
   if(rr && rr.from===window.myRole && rr.id!==window.seenResId){
     window.seenResId = rr.id;
     if(rr.result==='accepted') showToast(rr.type==='undo' ? '✅ Opponent accepted — your move was taken back' : '✅ Opponent accepted the draw');
-    else { window.reqCooldown[rr.type] = Date.now()+15000; showToast(rr.type==='undo' ? '❌ Opponent declined your undo request' : '❌ Opponent declined the draw'); }
+    else { window.reqCooldown[rr.type] = Date.now()+REQ_LOCK_MS; setTimeout(()=>{ try{ updateOnlineReqUI(); }catch(e){} }, REQ_LOCK_MS+200); showToast(rr.type==='undo' ? '❌ Opponent declined your undo request' : '❌ Opponent declined the draw'); }
   }
   const rq = room.req;
+  if(rq && rq.status==='pending' && rq.from!==window.myRole && rq.id!==window.seenReqId && Date.now()-window.declinedAt[rq.type] < REQ_LOCK_MS){
+    window.seenReqId = rq.id; answerOnlineReq(false);   // asked again right after a denial: denied automatically, no pop-up
+    return;
+  }
   if(rq && rq.status==='pending' && rq.from!==window.myRole && rq.id!==window.seenReqId){
     window.seenReqId = rq.id;
     showToast(rq.type==='undo' ? '↶ Opponent asks to undo their move' : '🤝 Opponent offers a draw');
