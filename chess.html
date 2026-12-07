@@ -509,6 +509,7 @@
     <div id="matchupHeader" style="display:none; text-align:center; font-size:1.05em; font-weight:700; margin-bottom:4px;"></div>
     <div id="connBadge" style="display:none; text-align:center; font-size:.8em; color:#9aa; margin-bottom:10px;"></div>
     <div id="presenceBanner" style="display:none; text-align:center; font-size:.9em; font-weight:600; padding:8px 10px; margin-bottom:8px; border-radius:10px; overflow-wrap:anywhere;"></div>
+    <div id="reqBanner" style="display:none; text-align:center; font-size:.95em; font-weight:700; padding:10px 12px; margin-bottom:8px; border-radius:10px; background:#25324a; border:1px solid #4a6fa5; color:#eaf2ff;"></div>
     <div id="abilityBar"></div>
     <div id="topbar">
       <div id="turn-indicator"></div>
@@ -543,6 +544,8 @@
       <span>Right-click a piece = its moves (blue), attacks (orange) &amp; blocked squares (purple diamonds)</span>
       <span>Glowing piece = Leader</span>
     </div>
+    <button class="big" id="undoReqBtn" type="button" style="display:none; margin-top:14px; background:#2d4a3a;">↶ Request Undo</button>
+    <button class="big" id="drawReqBtn" type="button" style="display:none; margin-top:8px; background:#3a3a5a;">🤝 Offer Draw</button>
     <button class="big" id="undoBtn" type="button" style="display:none; margin-top:14px; background:#2d4a3a;">↶ Undo Move</button>
     <button class="big" id="restartBtn">↺ New Game</button>
       </div>
@@ -1011,10 +1014,22 @@ document.addEventListener('keydown', e=>{
 });
 
 // ---- Global Room: click "Find Player" to be matched into a random open room, no code needed ----
-async function tryJoinLobby(){
+let searchToken = 0;   // bumped on every new search AND on cancel, so an in-flight search knows it was cancelled
+async function releaseGuestSlot(code){   // a guest who backed out: put the room back to 'waiting' for the host
+  try{
+    const room = await kvGet(roomKey(code));
+    if(room && room.status==='ready' && room.guestPid===myTabId){
+      room.status='waiting'; room.guestName=null; room.guestFaction=null; room.guestPid=null; room.guestLevel=null; room.guestAbil=null;
+      await kvSet(roomKey(code), room);
+    }
+  }catch(e){}
+}
+async function tryJoinLobby(tok=searchToken){
   const lobby = await kvGet(lobbyKey());
+  if(tok!==searchToken) return false;
   if(!lobby || lobby.hostPid===myTabId || (Date.now()-lobby.ts) >= LOBBY_STALE_MS) return false;
   const room = await kvGet(roomKey(lobby.code));
+  if(tok!==searchToken) return false;
   if(!room || room.status!=='waiting' || !!room.aw!==!!window.onlineAW) return false;
   room.guestAbil = window.onlineAW ? window.onlineAbility : null;
   room.guestName = myUsername(); room.guestFaction = window.onlinePick; room.guestPid = myTabId;
@@ -1022,17 +1037,20 @@ async function tryJoinLobby(){
   room.status = 'ready';
   window.roomCode = room.code;                       // (so kvSet records the stamp)
   if(!(await kvSet(roomKey(room.code), room))){ window.roomCode = null; return false; }
+  if(tok!==searchToken){ window.roomCode = null; await releaseGuestSlot(room.code); return false; }
   // two guests may grab the same room at once — wait a moment and make sure we're the one who stuck
   await sleep(1200);
   const check = await kvGet(roomKey(room.code));
   if(!check || check.guestPid!==myTabId){ window.roomCode = null; return false; }
+  if(tok!==searchToken){ window.roomCode = null; await releaseGuestSlot(room.code); return false; }
   await kvSet(lobbyKey(), null);
   window.roomCode = room.code; window.myRole = 2;
   showMatchFound(room.hostName);
   startPolling();
   return true;
 }
-async function hostGlobalRoom(){
+async function hostGlobalRoom(tok=searchToken){
+  if(tok!==searchToken) return;
   cleanupOldRooms();
   const code = genCode();
   const room = {
@@ -1048,6 +1066,11 @@ async function hostGlobalRoom(){
     window.roomCode = null;
     setSearchingUI(false);
     setOnlineStatus('⚠️ Could not reach the server to open a room. Check your connection and try again.');
+    return;
+  }
+  if(tok!==searchToken){   // cancelled while the room was being created: tidy up and stop
+    kvDelete(roomKey(code)); kvGet(lobbyKey()).then(l=>{ if(l && l.code===code) kvSet(lobbyKey(), null); });
+    if(window.roomCode===code) window.roomCode = null;
     return;
   }
   window.myRole = 1;
@@ -1080,21 +1103,29 @@ document.getElementById('findPlayerBtn').onclick = ()=>{
   } else { window.onlineAbility=null; startOnlineSearch(); }
 };
 async function startOnlineSearch(){
+  const tok = ++searchToken;
   setSearchingUI(true);
   setOnlineStatus('Searching the global room for an opponent…');
-  if(await tryJoinLobby()) return;
-  await hostGlobalRoom();
+  if(await tryJoinLobby(tok)) return;
+  if(tok!==searchToken) return;
+  await hostGlobalRoom(tok);
 }
 
-document.getElementById('cancelSearchBtn').onclick = async ()=>{
-  if(window.myRole===1){
-    const lobby = await kvGet(lobbyKey());
-    if(lobby && lobby.code===window.roomCode) await kvSet(lobbyKey(), null);
-    if(window.roomCode) await kvDelete(roomKey(window.roomCode));
-  }
-  leaveRoom();
+document.getElementById('cancelSearchBtn').onclick = ()=>{
+  if(searchFound) return;                 // opponent already found: the battle is starting
+  searchToken++;                          // stops any search step that is still waiting on the network
+  const role = window.myRole, code = window.roomCode;
+  leaveRoom();                            // UI first: cancelling never waits for (or fails because of) the server
   setSearchingUI(false);
   setOnlineStatus('Search cancelled.');
+  if(!code) return;
+  (async()=>{ try{                        // server tidy-up happens quietly in the background
+    if(role===1){
+      const lobby = await kvGet(lobbyKey());
+      if(lobby && lobby.code===code) await kvSet(lobbyKey(), null);
+      await kvDelete(roomKey(code));
+    } else await releaseGuestSlot(code);
+  }catch(e){} })();
 };
 
 // ---- Polling (replaces realtime). One tiny request returns only {key, updated_at, meta} for the
@@ -1132,7 +1163,7 @@ function leaveRoom(){
   window.myRole = null;
   window.roomCode = null;
   window.roomSeq = 0;
-  window.roomData = null; window.roomStamp = null; window.connOk = false;
+  window.roomData = null; window.roomStamp = null; window.connOk = false; window.onlinePrev = null; window.seenResId = null; window.seenReqId = null;
   oppHbStamp = null; oppIdle = false; oppMeta = '';
   setSearchingUI(false);
   updateConnBadge();
@@ -1324,6 +1355,7 @@ function handleRoomUpdate(room){
     return;
   }
 
+  try{ processOnlineReq(room); }catch(e){ console.warn('req', e); }
   // Active or over: sync board state if it moved on
   if((room.status==='active' || room.status==='over') && room.seq > window.roomSeq){
     applyOnlineState(room);
@@ -1360,6 +1392,7 @@ function beginOnlineBattle(room){
   currentPlayer=1; selected=null; legalMoves=[]; gameOver=false;
   window.repCounts={}; recordPosition();
   window.playerNames = {1:room.hostName, 2:room.guestName};
+  window.onlinePrev = {snap:snapOnline(), seq:1};
   window.onlineActive = true;
   window.roomSeq = 1;
   room.status='active'; room.board=board; room.currentPlayer=currentPlayer;
@@ -1429,6 +1462,7 @@ function applyOnlineState(room){
   else { updateMatchupHeader(room); }
   render();
   if(gameOver && room.winnerMsg){ gameOverMsg = room.winnerMsg; render(); stopHeartbeat(); }
+  if(!gameOver && window.myRole && currentPlayer===window.myRole) window.onlinePrev = {snap:snapOnline(), seq:room.seq};   // state at the start of MY turn (for undo)
 }
 
 async function pushOnlineState(extra){
@@ -1448,6 +1482,7 @@ async function pushOnlineState(extra){
   room.rep = window.repCounts || {};
   if(room.aw){ room.abil = window.abilState?JSON.parse(JSON.stringify(window.abilState)):null; room.lsTrail = window.lsTrail?JSON.parse(JSON.stringify(window.lsTrail)):{1:[],2:[]}; room.abilNotice = window.abilNotice||''; }
   delete room.hostIdle; delete room.guestIdle;
+  delete room.req;   // making a move voids any pending undo/draw request
   if(window.myRole===1) room.hostLevel = getLevel(window.factions[1]);
   else if(window.myRole===2) room.guestLevel = getLevel(window.factions[2]);
   room.seq = Math.max(room.seq||0, window.roomSeq||0) + 1;
@@ -1459,6 +1494,118 @@ async function pushOnlineState(extra){
   }
   console.error('[online] could not push move after retries');
 }
+
+
+// ================= ONLINE: UNDO + DRAW REQUESTS =================
+// A request lives in room.req = {id,type:'undo'|'draw',from:role,baseSeq,snap?}. The opponent answers with Accept / Decline;
+// the answer is written back as room.reqResult so the asker is told. Any move made meanwhile voids the request.
+function snapOnline(){
+  const J=x=>JSON.parse(JSON.stringify(x));
+  return { board:J(board), ep:board.ep?J(board.ep):null, player:currentPlayer, buffs:J(buffs), hands:J(hands), rep:J(window.repCounts||{}),
+           lastTurn:lastTurn?J(lastTurn):null, abil:window.abilState?J(window.abilState):null, trail:window.lsTrail?J(window.lsTrail):{1:[],2:[]}, notice:window.abilNotice||'' };
+}
+window.reqCooldown = {undo:0, draw:0};
+function pendingReq(){
+  const rq = window.roomData && window.roomData.req;
+  return (rq && rq.status==='pending' && rq.baseSeq===window.roomSeq) ? rq : null;
+}
+function canOnlineUndo(){
+  return !!(window.onlineActive && !gameOver && window.myRole && currentPlayer!==window.myRole && !chainActive &&
+            window.onlinePrev && window.onlinePrev.seq < window.roomSeq);
+}
+function updateOnlineReqUI(){
+  const ub=document.getElementById('undoReqBtn'), db=document.getElementById('drawReqBtn'), bn=document.getElementById('reqBanner');
+  if(!ub||!db||!bn) return;
+  const on = !!(window.onlineActive && !gameOver);
+  const rq = on ? pendingReq() : null;
+  ub.style.display = db.style.display = on ? '' : 'none';
+  const canU = on && !rq && canOnlineUndo(), canD = on && !rq;
+  ub.disabled=!canU; ub.style.opacity=canU?'':'.45';
+  db.disabled=!canD; db.style.opacity=canD?'':'.45';
+  ub.title = canU ? 'Ask your opponent to let you take back your last move' : 'You can only ask right after your own move, before your opponent replies';
+  if(!rq){ bn.style.display='none'; return; }
+  const label = rq.type==='undo' ? 'take back their last move' : 'draw the game';
+  bn.style.display='';
+  if(rq.from===window.myRole){
+    bn.innerHTML = `⏳ Waiting for your opponent to answer your ${rq.type==='undo'?'undo':'draw'} request… <button type="button" id="reqCancelBtn" style="margin-left:8px;padding:4px 10px;border-radius:8px;border:1px solid #6a7a9a;background:#1c2433;color:#fff;cursor:pointer;">Cancel</button>`;
+    document.getElementById('reqCancelBtn').onclick = cancelOnlineReq;
+  } else {
+    bn.innerHTML = `${rq.type==='undo'?'↶':'🤝'} Your opponent asks to ${label}. <button type="button" id="reqAcceptBtn" style="margin:0 4px 0 8px;padding:4px 12px;border-radius:8px;border:0;background:#2f9e5c;color:#fff;font-weight:700;cursor:pointer;">Accept</button><button type="button" id="reqDeclineBtn" style="padding:4px 12px;border-radius:8px;border:0;background:#a63a3a;color:#fff;font-weight:700;cursor:pointer;">Decline</button>`;
+    document.getElementById('reqAcceptBtn').onclick = ()=>answerOnlineReq(true);
+    document.getElementById('reqDeclineBtn').onclick = ()=>answerOnlineReq(false);
+  }
+}
+async function sendOnlineReq(type){
+  if(!window.onlineActive || gameOver || !window.roomCode) return;
+  if(Date.now() < window.reqCooldown[type]){ showToast('Please wait a few seconds before asking again.'); return; }
+  if(type==='undo' && !canOnlineUndo()){ showToast('You can only ask to undo right after your own move.'); return; }
+  const snap = type==='undo' ? window.onlinePrev.snap : null;
+  const room = await kvGet(roomKey(window.roomCode));
+  if(!room || room.status!=='active'){ showToast('Could not reach the match — try again.'); return; }
+  if(room.seq!==window.roomSeq){ showToast('Your opponent just moved — the request was not sent.'); return; }
+  if(room.req && room.req.status==='pending'){ showToast('A request is already pending.'); return; }
+  room.req = {id: Date.now()+'_'+window.myRole, type, from:window.myRole, status:'pending', baseSeq:room.seq};
+  if(snap) room.req.snap = snap;
+  delete room.reqResult;
+  window.roomData = room;
+  if(!(await kvSet(roomKey(window.roomCode), room))){ window.roomData.req=null; showToast('Could not send the request — try again.'); }
+  else showToast(type==='undo' ? '↶ Undo request sent' : '🤝 Draw offer sent');
+  updateOnlineReqUI();
+}
+async function cancelOnlineReq(){
+  if(!window.roomCode) return;
+  const room = await kvGet(roomKey(window.roomCode));
+  if(room && room.req && room.req.from===window.myRole){ delete room.req; window.roomData=room; await kvSet(roomKey(window.roomCode), room); }
+  else if(window.roomData) delete window.roomData.req;
+  updateOnlineReqUI();
+}
+async function answerOnlineReq(accept){
+  if(!window.roomCode) return;
+  const room = await kvGet(roomKey(window.roomCode));
+  const rq = room && room.req;
+  if(!rq || rq.status!=='pending' || rq.from===window.myRole){ if(window.roomData) delete window.roomData.req; updateOnlineReqUI(); return; }
+  if(room.seq!==rq.baseSeq){ delete room.req; window.roomData=room; await kvSet(roomKey(window.roomCode), room); updateOnlineReqUI(); showToast('That request has expired.'); return; }
+  delete room.req;
+  room.reqResult = {id:rq.id, type:rq.type, from:rq.from, result: accept?'accepted':'declined'};
+  if(!accept){
+    window.roomData = room; await kvSet(roomKey(window.roomCode), room); updateOnlineReqUI(); return;
+  }
+  if(rq.type==='draw'){
+    room.gameOver=true; room.status='over'; room.winnerMsg='🤝 Draw — agreed by both players!';
+    room.seq=(room.seq||0)+1;
+    await kvSet(roomKey(window.roomCode), room);
+    applyOnlineState(room);
+    stopHeartbeat();
+    return;
+  }
+  const sn = rq.snap;
+  if(!sn){ window.roomData=room; await kvSet(roomKey(window.roomCode), room); return; }
+  const J=x=>JSON.parse(JSON.stringify(x));
+  room.board=J(sn.board); room.ep=sn.ep; room.currentPlayer=sn.player; room.buffs=J(sn.buffs); room.hands=J(sn.hands); room.rep=J(sn.rep);
+  room.lastTurn=sn.lastTurn; if(room.aw){ room.abil=sn.abil; room.lsTrail=sn.trail; room.abilNotice=sn.notice; }
+  room.gameOver=false; room.winnerMsg=''; room.status='active';
+  room.seq=(room.seq||0)+1;
+  await kvSet(roomKey(window.roomCode), room);
+  applyOnlineState(room);
+  showToast('↶ Move taken back');
+}
+function processOnlineReq(room){
+  if(!window.onlineActive) return;
+  const rr = room.reqResult;
+  if(rr && rr.from===window.myRole && rr.id!==window.seenResId){
+    window.seenResId = rr.id;
+    if(rr.result==='accepted') showToast(rr.type==='undo' ? '✅ Opponent accepted — your move was taken back' : '✅ Opponent accepted the draw');
+    else { window.reqCooldown[rr.type] = Date.now()+15000; showToast(rr.type==='undo' ? '❌ Opponent declined your undo request' : '❌ Opponent declined the draw'); }
+  }
+  const rq = room.req;
+  if(rq && rq.status==='pending' && rq.from!==window.myRole && rq.id!==window.seenReqId){
+    window.seenReqId = rq.id;
+    showToast(rq.type==='undo' ? '↶ Opponent asks to undo their move' : '🤝 Opponent offers a draw');
+  }
+  updateOnlineReqUI();
+}
+document.getElementById('undoReqBtn').onclick = ()=>sendOnlineReq('undo');
+document.getElementById('drawReqBtn').onclick = ()=>sendOnlineReq('draw');
 
 const p1nameInput = document.getElementById('p1nameInput');
 const p2nameInput = document.getElementById('p2nameInput');
@@ -3270,7 +3417,7 @@ function anSacFlag(b,player,x,pieces){
       const back=aiGen(nb2,player,null,true).some(z=>z.m.r===x.move.r&&z.m.c===x.move.c) ? A : 0;
       worst=Math.min(worst,G+back-V);
     }
-    return worst<=-2;
+    return worst<=-1.5;
   }catch(e){ return false; }
 }
 function anCountPieces(){ let n=0; for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) if(board[r][c]) n++; return n; }
@@ -3350,11 +3497,14 @@ function anClassify(res,key,depth,prevErr,book,recap){
   if(loss>0.20) k='blunder'; else if(loss>0.10) k='mistake'; else if(loss>0.05) k='inaccuracy';
   else if(loss>0.02) k='good'; else if(loss<0.004) k='best'; else k='excellent';
   let cand=false, alt=null;
-  if(loss<=0.02){
-    if(me.sac && wpB<=0.85 && wpP>=0.45){          // real sacrifice, not already winning, not left worse
-      alt=k; k='brilliant'; if(depth<4) cand=true;  // shallow = only a candidate, the deeper check decides
-    }
-    else if(depth>=3 && !recap && gap>=0.12 && wpP<0.97) k='great';   // the only good move (a plain recapture doesn't count)
+  const sacOK = me.sac && wpB<=0.92 && wpP>=0.40;   // real sacrifice, not already crushing, not left clearly worse
+  if(sacOK && (loss<=0.05 || (depth<4 && loss<=0.12))){
+    // a sound sacrifice: shallow search often undervalues it, so at low depth it is only a candidate and the deeper check decides
+    alt=(loss<=0.02?k:'good'); k='brilliant'; if(depth<4) cand=true;
+    if(loss>0.02 && loss<=0.05) alt='good';
+  }
+  else if(loss<=0.02){
+    if(depth>=3 && !recap && gap>=0.12 && wpP<0.97) k='great';   // the only good move (a plain recapture doesn't count)
     if(book && k!=='brilliant' && k!=='great') k='book';
   } else if(loss>0.10 && wpB>=0.85 && wpP<0.70 && wpP>=0.35) k='missedwin';   // had a winning move, let it slip
   else if(prevErr && loss>0.05 && loss<=0.20) k='miss';                       // opponent just erred and you didn't punish it
@@ -3387,7 +3537,7 @@ function rateMove(player,from,move,isBot){
   if(lr.prov){
     // deeper check runs on a snapshot of the position BEFORE the move
     j.b=cloneBoard(board); j.startDepth=Math.max(3,depth+1); j.prevErr=prevErr; j.book=book; j.recap=recap;
-    window.refine={j,lr,id,limit:isBot?700:1800};
+    window.refine={j,lr,id,limit:lr.cand?3200:(isBot?700:1800)};
     if(isBot) setTimeout(()=>{ if(window.refine && window.refine.id===id) kickRefine(); },40);   // bots: confirm right away
     else setTimeout(()=>{ if(window.refine && window.refine.id===id) kickRefine(); },4000);       // safety net if a strong bot is still thinking
   }
@@ -3913,6 +4063,7 @@ function updateEvalBar(){
   document.getElementById('evalBlackTxt').textContent=(100-pw)+'%';
 }
 function render(){
+  try{ updateOnlineReqUI(); }catch(e){}
   { const ub=document.getElementById('undoBtn'); if(ub){ const show=!window.onlineActive && (isHumanCtl(1)||isHumanCtl(2)); ub.style.display=show?'':'none'; const ok=canUndo(); ub.disabled=!ok; ub.style.opacity=ok?'':'.45'; } }
   { const ab=document.getElementById('abilityBar'); if(ab){
       const S=window.abilState;
