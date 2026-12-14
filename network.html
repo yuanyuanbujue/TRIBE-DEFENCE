@@ -51,6 +51,12 @@ body.warn #flash{animation:flashred .9s ease-in-out infinite}
 #rmodal table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}#rmodal td{padding:4px 2px;border-bottom:1px solid var(--line)}#rmodal td:last-child{text-align:right;font-weight:700;white-space:nowrap}
 #rmodal .tot td{border-bottom:0;color:var(--hi);font-size:15px}
 #rmodal textarea{width:100%;min-height:70px;margin-top:6px}#rmodal .row{margin:8px 0 0}
+
+#auth{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,#0b2415 0%,#030806 75%)}#auth[hidden]{display:none}
+#auth .box{width:min(340px,100%);display:flex;flex-direction:column;gap:10px;background:var(--panel);border:2px solid var(--hi);border-radius:14px;padding:20px;box-shadow:0 0 28px #3ddc8455}
+#auth h1{margin:0;text-align:center}#auth p{margin:0;text-align:center;font-size:13px;opacity:.8}#auth input{width:100%;padding:10px}#auth button{padding:10px;font-weight:700}
+#auth #aerr{color:#ff6b5e;min-height:1.3em;opacity:1;font-weight:600}#auth .skip{background:none;border:0;text-decoration:underline;font-weight:400;opacity:.7}
+#acct{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:9;font-size:13px;padding:4px 10px;background:var(--panel)}body.bat #acct{display:none}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -64,6 +70,12 @@ body.warn #flash{animation:flashred .9s ease-in-out infinite}
 </main>
 <div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="flash"></div>
 <div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button></div><div id="bpanel" hidden></div></div>
+<div id="auth"><div class="box"><h1>Network Siege</h1><p>Log in or create an account to save your base online. No email needed.</p>
+<input id="aname" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username">
+<input id="apw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password">
+<p id="aerr" role="alert"></p>
+<button id="alogin">Log in</button><button id="asignup">Create account</button><button class="skip" id="askip">Play without an account</button></div></div>
+<button id="acct">🔑 Log in</button>
 <script>
 const $=i=>document.getElementById(i);
 /* one battle step lasts 0.5s at 1x, 0.25s at 2x, 0.125s at 4x, so animations match */
@@ -91,10 +103,17 @@ let syncing=Promise.resolve();
 function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units})}catch(e){delta+=d;say(e.message)}})}
 async function load(){if(!token)return draw();try{await sync();const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;if(!d.me.base)await sync(S.base);else if(!localStorage.getItem("ns")){S.base=d.me.base;S.units=d.me.units||S.units}players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}draw()}
 const creds=()=>{const n=$("name").value.trim(),p=$("pw").value;if(n.length<2)throw Error("Username must be at least 2 characters.");if(p.length<4)throw Error("Password must be at least 4 characters.");return{p_name:n,p_pass:p}};
-async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";await load();say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);draw()}}
+async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";$("apw").value="";$("auth").hidden=true;await load();say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);$("aerr").textContent=e.message;draw()}}
 const fresh0=fresh;
 $("join").onclick=async()=>{if(token){await load();return say("Refreshed.")}await enter("vg_login",true)};
 $("signup").onclick=()=>enter("vg_signup",false);
+const authGo=fn=>{$("aerr").textContent="";$("name").value=$("aname").value.trim();$("pw").value=$("apw").value;enter(fn,fn=="vg_login")};
+$("alogin").onclick=()=>authGo("vg_login");$("asignup").onclick=()=>authGo("vg_signup");
+$("askip").onclick=()=>{$("auth").hidden=true};
+[$("aname"),$("apw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter")authGo("vg_login")}));
+$("acct").onclick=()=>{if(token){if(confirm("Log out of "+($("name").value||"your account")+"?"))$("logout").click()}else{$("aerr").textContent="";$("auth").hidden=false;$("aname").focus()}};
+$("auth").hidden=!!token;
+
 $("logout").onclick=()=>{token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");draw()};
 [$("name"),$("pw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter"&&!token)$("join").click()}));
 
@@ -124,7 +143,7 @@ function btn(t,fn,on){const b=document.createElement("button");b.textContent=t;b
 function draw(){
  const B=battle,base=B?B.base:S.base,m=$("map");m.textContent="";document.body.classList.toggle("bat",!!B);document.body.classList.toggle("warn",!!B&&B.time<=60&&B.time>0);
  $("stat").textContent=`$${Math.floor(S.money)} / ${cap()} · laser ${S.units.laser} · shield ${S.units.shield}`;
- $("join").textContent=token?"Refresh":"Log in";$("name").disabled=!!token;$("pw").hidden=!!token;$("signup").hidden=!!token;$("logout").hidden=!token;
+ $("join").textContent=token?"Refresh":"Log in";$("name").disabled=!!token;$("pw").hidden=!!token;$("signup").hidden=!!token;$("logout").hidden=!token;$("acct").textContent=token?"👤 "+($("name").value||"Account")+" · Log out":"🔑 Log in";
  fix(base);
  for(const [a,b] of base.l){const p=base.b[a],q=base.b[b];m.append(el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:"#2c9c63","stroke-width":4,"stroke-linecap":"round",opacity:.85}))}
  if(B)effects(m,base);
