@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://farllapssoxgtsjwztua.supabase.co">
 <title>Network Siege</title>
 <style>
@@ -57,6 +57,16 @@ body.warn #flash{animation:flashred .9s ease-in-out infinite}
 #auth h1{margin:0;text-align:center}#auth p{margin:0;text-align:center;font-size:13px;opacity:.8}#auth input{width:100%;padding:10px}#auth button{padding:10px;font-weight:700}
 #auth #aerr{color:#ff6b5e;min-height:1.3em;opacity:1;font-weight:600}#auth .skip{background:none;border:0;text-decoration:underline;font-weight:400;opacity:.7}
 #acct{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:9;font-size:13px;padding:4px 10px;background:var(--panel)}body.bat #acct{display:none}
+#money{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:9;padding:5px 12px;background:var(--panel);border:2px solid var(--hi);border-radius:10px;font:800 15px ui-monospace,Menlo,Consolas,monospace;color:var(--hi);pointer-events:none}
+#recenter{position:fixed;top:calc(env(safe-area-inset-top,0px) + 50px);right:8px;z-index:9;padding:4px 10px;background:var(--panel)}
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#zin,#zout{position:fixed;right:8px;z-index:9;width:40px;height:40px;padding:0;font-size:22px;font-weight:800;background:var(--panel)}
+#zin{top:calc(env(safe-area-inset-top,0px) + 92px)}#zout{top:calc(env(safe-area-inset-top,0px) + 138px)}
+#recenter{width:40px;height:40px;padding:0}
+body.fs #wrap{height:100dvh}
+input,textarea{font-size:16px}
+@media(max-width:600px){#money{font-size:13px;padding:4px 9px}#acct{font-size:12px}button{min-height:38px}.card{padding:6px 4px}#auth .box{padding:16px}}
+#loading{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:#030806ee;color:var(--hi);font:800 1.2rem ui-monospace,Menlo,Consolas,monospace}#loading[hidden]{display:none}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -70,11 +80,12 @@ body.warn #flash{animation:flashred .9s ease-in-out infinite}
 </main>
 <div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="flash"></div>
 <div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button></div><div id="bpanel" hidden></div></div>
-<div id="auth"><div class="box"><h1>Network Siege</h1><p>Log in or create an account to save your base online. No email needed.</p>
+<div id="auth"><div class="box"><h1>Network Siege</h1><p>Create an account to play, or log in to continue. Your progress is saved to your account. No email needed.</p>
 <input id="aname" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username">
 <input id="apw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password">
 <p id="aerr" role="alert"></p>
-<button id="alogin">Log in</button><button id="asignup">Create account</button><button class="skip" id="askip">Play without an account</button></div></div>
+<button id="alogin">Log in</button><button id="asignup">Create account</button></div></div>
+<div id="loading" hidden>Loading your base…</div><div id="money">$0</div><button id="recenter" aria-label="Center view on base">🎯</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
 <button id="acct">🔑 Log in</button>
 <script>
 const $=i=>document.getElementById(i);
@@ -89,7 +100,18 @@ const fresh=()=>({b:[{t:"core",c:14},{t:"net",c:12,s:0},{t:"mbank",c:15}],l:[[1,
 const bot={id:"bot",name:"Practice bot",money:0,base:{b:[{t:"core",c:15},{t:"net",c:12},{t:"gen",c:13},{t:"sentry",c:14},{t:"mbank",c:9},{t:"vbank",c:21}],l:[[1,2],[2,3],[3,0],[0,4],[0,5]]},comments:[]};
 let S={base:fresh(),money:600,units:{laser:4,shield:2},pend:[0,0,0]},token=null,myId=null,players=[],delta=0,tool="move",sel=null,queue=[],battle=null;
 try{const s=JSON.parse(localStorage.getItem("ns"));if(s)S=s;token=localStorage.getItem("vr_token")}catch(e){}
-const keep=()=>{try{localStorage.setItem("ns",JSON.stringify(S))}catch(e){}};
+let synced=false,asT=null;
+/* a fingerprint of the base (types, positions, wires) so we can tell whether the account already has the latest version */
+const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
+const base0=()=>({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});
+/* progress lives in the account: save shortly after every change (base only when fully connected; money always) */
+function autoSave(){if(!token||battle||!synced)return;clearTimeout(asT);asT=setTimeout(()=>{if(!token||battle)return;const b=problem()?null:base0(),dirty=b&&sigOf(b)!=S.syncedSig;if(!dirty&&!Math.round(delta))return;sync(b)},600)}
+/* last chance when the tab closes or goes to the background */
+function flush(){if(!token||battle||!synced)return;const b=problem()?null:base0(),d=Math.round(delta);if(!(b&&sigOf(b)!=S.syncedSig)&&!d)return;delta-=d;
+ try{fetch(API+"vg_sync",{method:"POST",keepalive:true,headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_delta:d,p_base:b,p_units:S.units})}).then(r=>{if(b&&r.ok)S.syncedSig=sigOf(b);else if(!r.ok)delta+=d}).catch(()=>{delta+=d})}catch(e){delta+=d}}
+addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+const keep0=()=>{try{localStorage.setItem("ns",JSON.stringify(S))}catch(e){}};
+const keep=()=>{keep0();autoSave()};
 const say=t=>$("msg").textContent=t;
 const count=(t,b=S.base)=>b.b.filter(x=>x.t==t).length;
 const links=(i,b)=>b.l.filter(l=>l.includes(i)).map(l=>l[0]==i?l[1]:l[0]);
@@ -100,27 +122,30 @@ function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j o
 const API="https://farllapssoxgtsjwztua.supabase.co/rest/v1/rpc/",KEY="sb_publishable_ZwWR75oDatfWJW3Y-hac2Q_nis8Puz6";
 async function rpc(fn,a){const r=await fetch(API+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(a)});const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.code=="23505"?"That is already taken or done.":j?.message||"Request failed");return j}
 let syncing=Promise.resolve();
-function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units})}catch(e){delta+=d;say(e.message)}})}
-async function load(){if(!token)return draw();try{await sync();const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;if(!d.me.base)await sync(S.base);else if(!localStorage.getItem("ns")){S.base=d.me.base;S.units=d.me.units||S.units}players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}draw()}
+function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units});if(base){S.syncedSig=sigOf(base);keep0()}}catch(e){delta+=d;say(e.message)}})}
+async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await sync();const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig;
+ if(!d.me.base)await sync(base0());
+ else if(!synced){if(mine){if(!problem())await sync(base0());else say("Your latest base changes are not saved online yet. Wire every building to the Core to save them.")}
+  else{S.base=fix(d.me.base);S.units=d.me.units||S.units;S.syncedSig=sigOf(S.base)}}
+ synced=true;S.owner=token;players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}$("loading").hidden=true;draw()}
 const creds=()=>{const n=$("name").value.trim(),p=$("pw").value;if(n.length<2)throw Error("Username must be at least 2 characters.");if(p.length<4)throw Error("Password must be at least 4 characters.");return{p_name:n,p_pass:p}};
-async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";$("apw").value="";$("auth").hidden=true;await load();say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);$("aerr").textContent=e.message;draw()}}
+async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";$("apw").value="";synced=false;await load();$("auth").hidden=!!token;say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);$("aerr").textContent=/schema cache|Could not find the function/.test(e.message)?"Server not set up yet: run accounts.sql in Supabase (SQL Editor) once.":e.message;draw()}}
 const fresh0=fresh;
 $("join").onclick=async()=>{if(token){await load();return say("Refreshed.")}await enter("vg_login",true)};
-$("signup").onclick=()=>enter("vg_signup",false);
-const authGo=fn=>{$("aerr").textContent="";$("name").value=$("aname").value.trim();$("pw").value=$("apw").value;enter(fn,fn=="vg_login")};
+$("signup").onclick=()=>enter("vg_signup",true);
+const authGo=fn=>{$("aerr").textContent="";$("name").value=$("aname").value.trim();$("pw").value=$("apw").value;enter(fn,true)};
 $("alogin").onclick=()=>authGo("vg_login");$("asignup").onclick=()=>authGo("vg_signup");
-$("askip").onclick=()=>{$("auth").hidden=true};
 [$("aname"),$("apw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter")authGo("vg_login")}));
 $("acct").onclick=()=>{if(token){if(confirm("Log out of "+($("name").value||"your account")+"?"))$("logout").click()}else{$("aerr").textContent="";$("auth").hidden=false;$("aname").focus()}};
-$("auth").hidden=!!token;
+$("auth").hidden=!!token;$("loading").hidden=!token;
 
-$("logout").onclick=()=>{token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");draw()};
+$("logout").onclick=()=>{synced=false;$("auth").hidden=false;token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");draw()};
 [$("name"),$("pw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter"&&!token)$("join").click()}));
 
 /* old grid saves become free positions */
 const fix=base=>{for(const b of base.b)if(b.x==null){b.x=b.c%6*70+35;b.y=Math.floor(b.c/6)*70+35;delete b.c}return base};
 /* hitbox is 60 x 64; two buildings may not overlap */
-const free=(x,y,skip=-1)=>x>=32&&x<=688&&y>=34&&y<=566&&!S.base.b.some((b,i)=>i!=skip&&Math.abs(b.x-x)<62&&Math.abs(b.y-y)<66);
+const free=(x,y,skip=-1)=>!S.base.b.some((b,i)=>i!=skip&&Math.abs(b.x-x)<62&&Math.abs(b.y-y)<66);
 const LOOK={
 core:'<path d="M0-30 24-17V9L0 22-24 9V-17Z"/><circle cy="-4" r="11" fill="none"/><circle cy="-4" r="4" fill="#fff"/>',
 net:'<circle cy="-5" r="24"/><path fill="none" d="M-24-5H24M0-29C-15-15-15 5 0 19C15 5 15-15 0-29"/>',
@@ -144,7 +169,7 @@ function draw(){
  const B=battle,base=B?B.base:S.base,m=$("map");m.textContent="";document.body.classList.toggle("bat",!!B);document.body.classList.toggle("warn",!!B&&B.time<=60&&B.time>0);
  $("stat").textContent=`$${Math.floor(S.money)} / ${cap()} · laser ${S.units.laser} · shield ${S.units.shield}`;
  $("join").textContent=token?"Refresh":"Log in";$("name").disabled=!!token;$("pw").hidden=!!token;$("signup").hidden=!!token;$("logout").hidden=!token;$("acct").textContent=token?"👤 "+($("name").value||"Account")+" · Log out":"🔑 Log in";
- fix(base);
+ fix(base);if(!cam.init||cam.bat!=!!B){cam.bat=!!B;recenter(base)}applyCam();$("money").textContent="💰 $"+Math.floor(S.money)+" / "+cap();
  for(const [a,b] of base.l){const p=base.b[a],q=base.b[b];m.append(el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:"#2c9c63","stroke-width":4,"stroke-linecap":"round",opacity:.85}))}
  if(B)effects(m,base);
  base.b.forEach((b,i)=>{const d=T[b.t],n=B&&B.n[i],g=el("g",{tabindex:0,transform:`translate(${b.x} ${b.y})${b.pop!=null?` scale(${Math.max(.01,b.pop)})`:""}`,"aria-label":d[0]});
@@ -199,7 +224,7 @@ function wireUp(i,j){
  const b=S.base,k=b.l.findIndex(l=>l.includes(i)&&l.includes(j));
  if(k>=0){b.l.splice(k,1);say("Disconnected.")}
  else if([i,j].some(x=>links(x,b).length>=T[b.b[x].t][1]))say("No free wire slot on one of those.");
- else{b.l.push([i,j]);say("Connected.")}
+ else{const sn=snapBase();b.l.push([i,j]);tether(i);resolve(i);say(sn.some((q,k)=>q.x!=b.b[k].x||q.y!=b.b[k].y)?"Connected. They were far apart, so they were pulled closer.":"Connected.")}
  keep();
 }
 function menu(i){
@@ -213,11 +238,52 @@ function menu(i){
   if(!l.length){info.textContent="No comments on your base yet.";return}
   for(const c of l){const e=document.createElement("div");e.textContent=c.by+": "+c.body;e.style.margin="3px 0";info.append(e)}});
  box.replaceChildren(btn("Info",()=>{info.className="";info.textContent=`${d[0]}: ${ABOUT[b.t]} ${d[4]} hp, ${links(i,S.base).length}/${d[1]} wires.`})," ",sell,...(b.t=="core"?[" ",cmt]:[]),info);
- box.style.left=Math.min(84,Math.max(16,b.x/7.2))+"%";box.style.top=(b.y<400?(b.y+36)/6:(b.y-110)/6)+"%";box.hidden=false;
+ const v=viewSize(),sx=(b.x-cam.x)/v.w*100,sy=(b.y-cam.y)/v.h*100;box.style.left=Math.min(84,Math.max(16,sx))+"%";box.style.top=Math.max(2,sy<60?sy+36/v.h*100:sy-110/v.h*100)+"%";box.hidden=false;
 }
 function close(){$("menu").hidden=true;sel=null}
 const ABOUT={core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",vbank:"Stores 5 viruses.",mbank:"Adds $500 of money space.",gen:"Makes money. Tap it to collect.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away."};
 const map=$("map");
+/* camera: the map is endless; drag empty space to move the view */
+const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=150;
+function viewSize(){const w=720/cam.z,r=map.clientWidth?map.clientHeight/map.clientWidth:.83;return{w,h:w*r}}
+function applyCam(){const v=viewSize(),k=map.clientWidth?map.clientWidth/v.w:1;map.setAttribute("viewBox",`${cam.x} ${cam.y} ${v.w} ${v.h}`);
+ const g=36*k,ox=-cam.x*k,oy=-cam.y*k;map.style.backgroundSize=`${g}px ${g}px,${g}px ${g}px,100% 100%`;map.style.backgroundPosition=`${ox}px ${oy}px,${ox}px ${oy}px,0 0`}
+function recenter(base){const bs=base.b.filter(b=>b.x!=null);if(!bs.length)return;const xs=bs.map(b=>b.x),ys=bs.map(b=>b.y),v=viewSize();
+ cam.x=(Math.min(...xs)+Math.max(...xs))/2-v.w/2;cam.y=(Math.min(...ys)+Math.max(...ys))/2-v.h/2;cam.init=true}
+/* zoom: wheel, + / - buttons, and two-finger pinch (which also pans) */
+const ZMIN=.35,ZMAX=3;
+function zoomAt(f,cx,cy){const r=map.getBoundingClientRect(),v=viewSize(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height,wx=cam.x+fx*v.w,wy=cam.y+fy*v.h;
+ cam.z=Math.min(ZMAX,Math.max(ZMIN,cam.z*f));const n=viewSize();cam.x=wx-fx*n.w;cam.y=wy-fy*n.h;close();applyCam()}
+const midOf=()=>{const a=[...ptrs.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}};
+const ptrs=new Map();let pinch=null;
+map.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
+const zc=f=>{const r=map.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)};
+$("zin").onclick=()=>zc(1.25);$("zout").onclick=()=>zc(1/1.25);
+map.addEventListener("pointerdown",e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size==2){if(press){clearTimeout(press.timer);if(press.mode=="drag"&&press.snap)restoreBase(press.snap);press=null;sel=null;draw()}pinch=midOf()}},true);
+map.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size==2&&pinch){const m=midOf(),r=map.getBoundingClientRect(),v=viewSize();cam.x-=(m.x-pinch.x)*v.w/r.width;cam.y-=(m.y-pinch.y)*v.h/r.height;zoomAt(m.d/pinch.d,m.x,m.y);pinch=m}},true);
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+map.addEventListener("pointerup",endPtr,true);map.addEventListener("pointercancel",endPtr,true);
+$("recenter").onclick=()=>{recenter(battle?battle.base:S.base);applyCam();close()};
+addEventListener("resize",()=>applyCam());
+/* a wire is at most MAXLEN long: pulling a building too far drags everything wired to it closer */
+function tether(i){const B=S.base.b,seen=new Set([i]),q=[i];
+ while(q.length){const a=q.shift();for(const j of links(a,S.base)){if(seen.has(j))continue;const A=B[a],C=B[j],dx=C.x-A.x,dy=C.y-A.y,d=Math.hypot(dx,dy);
+  if(d>MAXLEN){C.x=Math.round(A.x+dx/d*MAXLEN);C.y=Math.round(A.y+dy/d*MAXLEN)}seen.add(j);q.push(j)}}}
+/* buildings never refuse to fit: overlapping ones are shoved apart (the one you are holding or placing stays put) */
+function resolve(pin=-1){const B=S.base.b;
+ for(let it=0;it<60;it++){let moved=false;
+  for(let a=0;a<B.length;a++)for(let c=a+1;c<B.length;c++){const A=B[a],C=B[c],dx=C.x-A.x,dy=C.y-A.y,ox=62-Math.abs(dx),oy=66-Math.abs(dy);if(ox<=0||oy<=0)continue;
+   const sg=(v,k)=>v>0?1:v<0?-1:((a+c+k)%2?1:-1);let px=0,py=0;
+   if(ox<oy)px=sg(dx,0)*(ox+.5);else py=sg(dy,1)*(oy+.5);
+   const fa=a==pin?0:c==pin?1:.5,fc=c==pin?0:a==pin?1:.5;
+   A.x-=px*fa;A.y-=py*fa;C.x+=px*fc;C.y+=py*fc;moved=true}
+  if(!moved)break}
+ for(const b of B){b.x=Math.round(b.x);b.y=Math.round(b.y)}}
+const snapBase=()=>S.base.b.map(b=>({x:b.x,y:b.y}));
+const restoreBase=sn=>sn.forEach((q,k)=>{S.base.b[k].x=q.x;S.base.b[k].y=q.y});
+const movedBad=sn=>S.base.b.some((b,k)=>(b.x!=sn[k].x||b.y!=sn[k].y)&&!free(b.x,b.y,k));
 map.oncontextmenu=e=>e.preventDefault();
 map.onpointerdown=e=>{
  if(press||!e.isPrimary)return;const p=point(e),i=hit(p);
@@ -225,35 +291,35 @@ map.onpointerdown=e=>{
  map.setPointerCapture(e.pointerId);
  press={i,p,mode:"tap",cx:e.clientX,cy:e.clientY};
  if(i>=0&&wire==null){const b=S.base.b[i];press.from={x:b.x,y:b.y};
-  press.timer=setTimeout(()=>{press.mode="wire";close();sel=i;draw();say("Drag to, or tap, another building to connect or disconnect.")},600)}
+  press.snap=snapBase();press.timer=setTimeout(()=>{press.mode="wire";close();sel=i;draw();say("Drag to, or tap, another building to connect or disconnect.")},600)}
 };
 map.onpointermove=e=>{
  if(!press)return;
  if(press.i<0){const dx=e.clientX-press.cx,dy=e.clientY-press.cy;if(press.mode!="pan"&&Math.hypot(dx,dy)<8)return;
-  press.mode="pan";$("scroll").scrollBy(-dx,-dy);press.cx=e.clientX;press.cy=e.clientY;return}
+  press.mode="pan";close();const v=viewSize(),k=v.w/map.clientWidth;cam.x-=dx*k;cam.y-=dy*k;applyCam();press.cx=e.clientX;press.cy=e.clientY;return}
  if(press.mode=="wire"||!press.from)return;const p=point(e),dx=p.x-press.p.x,dy=p.y-press.p.y;
  if(press.mode=="tap"&&Math.hypot(dx,dy)<8)return;
  clearTimeout(press.timer);press.mode="drag";close();
- const b=S.base.b[press.i];b.x=press.from.x+dx;b.y=press.from.y+dy;sel=press.i;draw();
+ restoreBase(press.snap);const b=S.base.b[press.i];b.x=press.from.x+dx;b.y=press.from.y+dy;tether(press.i);resolve(press.i);sel=press.i;draw();
 };
 map.onpointerup=e=>{
- if(!press)return;const {i,mode,from,timer}=press,p=point(e),j=hit(p);clearTimeout(timer);press=null;
+ if(!press)return;const {i,mode,from,timer,snap}=press,p=point(e),j=hit(p);clearTimeout(timer);press=null;
  if(mode=="pan")return;
- if(mode=="drag"){const b=S.base.b[i];if(!free(b.x,b.y,i)){b.x=from.x;b.y=from.y;say("It does not fit there.")}sel=null;keep();draw();return}
+ if(mode=="drag"){sel=null;keep();draw();return}
  if(mode=="wire"){if(j>=0&&j!=i){wireUp(i,j);sel=null}else wire=i;draw();return}
  if(battle)return;
  if(wire!=null){if(j>=0&&j!=wire)wireUp(wire,j);wire=null;sel=null;draw();return}
  if(i>=0)return menu(i);
  if(!$("menu").hidden){close();draw();return}
  const d=T[tool];
- if(d){if(!free(p.x,p.y))say("It does not fit there. Try a clear spot.");else if(count(tool)>=d[3])say(`Limit reached for ${d[0]}.`);else if(S.money<d[2])say("Not enough money.");
-  else{pay(-d[2]);S.base.b.push({t:tool,x:p.x,y:p.y,s:0});keep();say(d[0]+" built. Hold it to wire it up.")}}
+ if(d){if(count(tool)>=d[3])say(`Limit reached for ${d[0]}.`);else if(S.money<d[2])say("Not enough money.");
+  else{pay(-d[2]);S.base.b.push({t:tool,x:p.x,y:p.y,s:0});resolve(S.base.b.length-1);keep();say(d[0]+" built. Hold it to wire it up.")}}
  draw();
 };
-map.onpointercancel=()=>{if(!press)return;clearTimeout(press.timer);if(press.mode=="drag")Object.assign(S.base.b[press.i],press.from);press=null;sel=null;draw()};
+map.onpointercancel=()=>{if(!press)return;clearTimeout(press.timer);if(press.mode=="drag"&&press.snap)restoreBase(press.snap);press=null;sel=null;draw()};
 function tap(i){if(battle)place(i)}
 const problem=()=>!count("net")?"You need at least one Internet.":!connected(S.base)?"Every building must be wired back to the Core.":"";
-async function save(){const p=problem();if(p)return say(p);keep();if(!token)return say("Saved on this device. Log in to let others attack it.");await sync({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});say("Base saved online.")}
+async function save(){const p=problem();if(p)return say(p+" Progress was not saved.");keep();if(!token)return say("Saved on this device. Log in to let others attack it.");await sync({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});say("Base saved online.")}
 function code(v){
  if(!count("coder"))return say("Build a Virus Coder first.");
  if(S.units.laser+S.units.shield+queue.length>=vcap())return say("V-Banks are full. Build another one.");
