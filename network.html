@@ -71,6 +71,7 @@ input,textarea{font-size:16px}
 #vpanel progress{width:100%;height:14px;accent-color:var(--hi)}#vpanel progress[hidden]{display:none}
 #vpanel p{margin:4px 0;font-weight:700}#vpanel .vg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 @media(max-width:420px){#bbar{gap:4px;padding-left:4px;padding-right:4px}#bbar>button{padding:8px 6px;font-size:13px}}
+#bHist{position:relative}#bHist.dot::after{content:"";position:absolute;top:-4px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff2d2d;border:2px solid #fff}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -119,7 +120,7 @@ const keep=()=>{keep0();autoSave()};
 const say=t=>$("msg").textContent=t;
 const count=(t,b=S.base)=>b.b.filter(x=>x.t==t).length;
 const links=(i,b)=>b.l.filter(l=>l.includes(i)).map(l=>l[0]==i?l[1]:l[0]);
-const cap=()=>1000+500*count("mbank"), vcap=()=>5*count("vbank");
+const cap=()=>1000+500*count("mbank"), vcap=()=>10*count("vbank");
 const pay=n=>{S.money+=n;delta+=n};
 function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j of links(q.pop(),b))if(!seen.has(j)){seen.add(j);q.push(j)}return seen.size==b.b.length}
 
@@ -131,7 +132,7 @@ async function load(){if(!token)return draw();if(!synced)$("loading").hidden=fal
  if(!d.me.base)await sync(base0());
  else if(!synced){if(mine){if(!problem())await sync(base0());else say("Your latest base changes are not saved online yet. Wire every building to the Core to save them.")}
   else{S.base=fix(d.me.base);S.units=d.me.units||S.units;S.syncedSig=sigOf(S.base)}}
- synced=true;S.owner=token;players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}$("loading").hidden=true;draw()}
+ synced=true;lastAtk="";setTimeout(newsCheck,0);S.owner=token;players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}$("loading").hidden=true;draw()}
 const creds=()=>{const n=$("name").value.trim(),p=$("pw").value;if(n.length<2)throw Error("Username must be at least 2 characters.");if(p.length<4)throw Error("Password must be at least 4 characters.");return{p_name:n,p_pass:p}};
 async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";$("apw").value="";synced=false;await load();$("auth").hidden=!!token;say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);$("aerr").textContent=/schema cache|Could not find the function/.test(e.message)?"Server not set up yet: run accounts.sql in Supabase (SQL Editor) once.":e.message;draw()}}
 const fresh0=fresh;
@@ -143,7 +144,7 @@ $("alogin").onclick=()=>authGo("vg_login");$("asignup").onclick=()=>authGo("vg_s
 $("acct").onclick=()=>{if(token){if(confirm("Log out of "+($("name").value||"your account")+"?"))$("logout").click()}else{$("aerr").textContent="";$("auth").hidden=false;$("aname").focus()}};
 $("auth").hidden=!!token;$("loading").hidden=!token;
 
-$("logout").onclick=()=>{synced=false;$("auth").hidden=false;token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");draw()};
+$("logout").onclick=()=>{synced=false;$("auth").hidden=false;token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");lastAtk="";newsShow()};
 [$("name"),$("pw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter"&&!token)$("join").click()}));
 
 /* old grid saves become free positions */
@@ -179,11 +180,12 @@ function draw(){
  base.b.forEach((b,i)=>{const d=T[b.t],n=B&&B.n[i],g=el("g",{tabindex:0,transform:`translate(${b.x} ${b.y})${b.pop!=null?` scale(${Math.max(.01,b.pop)})`:""}`,"aria-label":d[0]});
   g.append(el("rect",{x:-30,y:-32,width:60,height:64,rx:8,fill:"transparent",stroke:sel===i?"var(--hi)":!B&&(T[tool]||tool=="shift")?"var(--line)":"none","stroke-width":3,"stroke-dasharray":sel===i?"none":"4 4"}),
    icon(b.t,n?.red?"#c02626":n?.anti?"#047857":d[5]),el("rect",{x:-34,y:19,width:68,height:14,rx:4,fill:n?.red?"#7f1616":n?.anti?"#064e3b":"#04110a",stroke:n?.red?"#ff5a5a":n?.anti?"#3ddc84":"#1f6a43","stroke-width":1}),
-   el("text",{y:30,style:"font-size:10px"},B?(b.t=="net"?"virus "+n.v.length+"/"+SLOTS("net"):Math.ceil(n.hp)+"hp "+(n.red?n.v.length+"/"+SLOTS(b.t)+"v":"")):b.t=="gen"?"$"+Math.floor(b.s||0):links(i,base).length+"/"+d[1]+" wires"));
+   el("text",{y:30,style:"font-size:10px"},B?(b.t=="net"?"virus "+n.v.length+"/"+SLOTS("net"):Math.ceil(n.hp)+"hp "+(n.red?n.v.length+"/"+SLOTS(b.t)+"v":"")):b.t=="gen"?"$"+Math.floor(b.s||0)+" · "+links(i,base).length+"/"+d[1]+"🔗":links(i,base).length+"/"+d[1]+" wires"));
   if(B){if(b.t!="net")g.append(el("rect",{x:-28,y:-36,width:56*Math.max(0,n.hp)/d[4],height:4,fill:"#3ddc84"}));aura(g,n,i);
    if(healed().has(i)&&n.hp<d[4])g.append(el("text",{x:-22,y:-20,style:"fill:#4ade80;font-size:22px;font-weight:900;stroke:#000;stroke-width:3;paint-order:stroke"},"+"));
    if(n.sh>0){g.append(el("rect",{x:-28,y:-42,width:56,height:5,fill:"#17213a"}),el("rect",{x:-28,y:-42,width:56*Math.min(1,n.sh/d[4]),height:5,fill:"#4de1ff"}),
     el("text",{y:-45,style:"fill:#4de1ff;stroke:#000;stroke-width:3;paint-order:stroke;font-weight:700"},"shield "+Math.ceil(n.sh)+" hp"))}}
+  if(!B&&b.t=="core"&&news.c)g.append(el("circle",{cx:26,cy:-28,r:7,fill:"#ff2d2d",stroke:"#fff","stroke-width":2}));
   g.onkeydown=e=>{if(e.key=="Enter")B?tap(i):menu(i)};m.append(g)});
  if(B){pellets(m,base);bugs(m)}
  const t=$("tools");t.textContent="";
@@ -238,14 +240,14 @@ function menu(i){
  const info=document.createElement("p"),sell=btn(i?`Sell $${Math.floor(d[2]/2)}`:"Sell",()=>{
   S.base.b.splice(i,1);S.base.l=S.base.l.filter(l=>!l.includes(i)).map(l=>l.map(x=>x>i?x-1:x));pay(Math.floor(d[2]/2));close();keep();draw();say(d[0]+" sold.")});
  sell.disabled=i==0;
- const cmt=btn("Check comment",()=>{info.className="cm";info.replaceChildren();const l=S.notes||[];
+ const cmt=btn("Check comment",()=>{info.className="cm";info.replaceChildren();const l=S.notes||[];mark({c:l.length});
   if(!l.length){info.textContent="No comments on your base yet.";return}
   for(const c of l){const e=document.createElement("div");e.textContent=c.by+": "+c.body;e.style.margin="3px 0";info.append(e)}});
  box.replaceChildren(btn("Info",()=>{info.className="";info.textContent=`${d[0]}: ${ABOUT[b.t]} ${d[4]} hp, ${links(i,S.base).length}/${d[1]} wires.`})," ",sell,...(b.t=="core"?[" ",cmt]:[]),info);
  const v=viewSize(),sx=(b.x-cam.x)/v.w*100,sy=(b.y-cam.y)/v.h*100;box.style.left=Math.min(84,Math.max(16,sx))+"%";box.style.top=Math.max(2,sy<60?sy+36/v.h*100:sy-110/v.h*100)+"%";box.hidden=false;
 }
 function close(){$("menu").hidden=true;sel=null}
-const ABOUT={core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",vbank:"Stores 5 viruses.",mbank:"Adds $500 of money space.",gen:"Makes money. Tap it to collect.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away."};
+const ABOUT={core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",vbank:"Stores 10 viruses.",mbank:"Adds $500 of money space.",gen:"Makes money. Tap it to collect.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away."};
 const map=$("map");
 /* camera: the map is endless; drag empty space to move the view */
 const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=150;
@@ -285,6 +287,19 @@ function resolve(pin=-1){const B=S.base.b;
    A.x-=px*fa;A.y-=py*fa;C.x+=px*fc;C.y+=py*fc;moved=true}
   if(!moved)break}
  for(const b of B){b.x=Math.round(b.x);b.y=Math.round(b.y)}}
+/* spread force: wired buildings push each other away, and others keep some room too. The Core stays put. */
+let spreadSig="",spreadLeft=0;
+function spread(){if(battle||press||deploying||(token&&!synced))return;
+ if(!spreadLeft){if(sigOf(S.base)==spreadSig)return;spreadLeft=60}
+ const B=S.base.b,L=S.base.l,want=Math.min(130,MAXLEN*.85),f=B.map(()=>[0,0]);let most=0;
+ for(let a=0;a<B.length;a++)for(let c=a+1;c<B.length;c++){const dx=B[c].x-B[a].x,dy=B[c].y-B[a].y,d=Math.hypot(dx,dy)||1,
+  gap=(L.some(l=>l.includes(a)&&l.includes(c))?want:want*.8)-d;if(gap<=2)continue;
+  const x=dx/d*gap*.1,y=dy/d*gap*.1;f[a][0]-=x;f[a][1]-=y;f[c][0]+=x;f[c][1]+=y}
+ B.forEach((b,i)=>{if(!i)return;const m=Math.hypot(...f[i]),k=m>8?8/m:1;b.x+=f[i][0]*k;b.y+=f[i][1]*k;most=Math.max(most,m)});
+ tether(0);resolve(0);
+ if(--spreadLeft==0||most<.6){spreadLeft=0;spreadSig=sigOf(S.base);keep()}
+ draw()}
+setInterval(spread,40);
 const snapBase=()=>S.base.b.map(b=>({x:b.x,y:b.y}));
 const restoreBase=sn=>sn.forEach((q,k)=>{S.base.b[k].x=q.x;S.base.b[k].y=q.y});
 const movedBad=sn=>S.base.b.some((b,k)=>(b.x!=sn[k].x||b.y!=sn[k].y)&&!free(b.x,b.y,k));
@@ -470,7 +485,8 @@ function hitBy(i){
 const score=B=>[["core","Core"],["money","All money"],["all","All control"]].map(([k,l])=>(B.pts?.[k]?"★ ":"☆ ")+l).join("  ");
 function step(dt){
  const B=battle;B.time-=dt;B.tick=(B.tick|0)+1;
- B.n.forEach(n=>{n.v=n.v.filter(v=>{if(v.wait>0){v.wait-=dt*1000;return true}
+ B.n.forEach(n=>{n.v=n.v.filter(v=>{if(v.wait>0){v.wait-=dt*1000;if(v.wait<=0){v.ok=1.5;say("✅ "+(v.t=="laser"?"Laser":"Shield")+" virus deployed.")}return true}
+   if(v.ok>0)v.ok-=dt;
    if(v.t=="shield"){if(!v.used){v.used=true;n.sh+=80}return n.sh>0}return true})});
  for(const {to,count} of shots())B.n[to].hp-=laserHit(count);
  B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0)Object.assign(n,{red:true,hp:T[B.base.b[i].t][4],v:[],was:n.anti,anti:false,hits:0})});
@@ -518,6 +534,9 @@ function aura(g,n,i){
  else if(!n.red&&n.hits)for(let k=0;k<n.hits;k++)g.append(el("circle",{cx:24-k*9,cy:-28,r:3.5,fill:"#000",stroke:"#fff"}));
  if(n.sh>0)ring(31,"#4de1ff","none");
  n.v.forEach((v,k)=>g.append(el("circle",{cx:-24+k*10,cy:-28,r:4,fill:v.t=="laser"?"#ff3b3b":"#4de1ff",stroke:"#fff",opacity:v.wait>0?.4:1})));
+ const dep=n.v.find(v=>v.wait>0),fin=n.v.find(v=>v.ok>0),tag=(t,c)=>g.append(el("text",{y:50,style:`fill:${c};font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke`},t));
+ if(dep){const q=Math.max(0,Math.min(1,1-dep.wait/V[dep.t][2]));g.append(el("rect",{x:-28,y:36,width:56,height:5,fill:"#222",stroke:"#fff","stroke-width":.5}),el("rect",{x:-28,y:36,width:56*q,height:5,fill:"#ffd23f"}));tag(`Deploying ${Math.round(q*100)}%`,"#ffd23f")}
+ else if(fin)tag("✓ Deployed","#4ade80");
 }
 let tick=0;
 function frame(){
@@ -603,6 +622,18 @@ function clist(box,list){box.textContent="";box.style.cssText="max-height:140px;
  if(!list?.length){box.textContent="No comments on this base yet.";return}
  for(const c of list){const e=document.createElement("div");e.style.margin="3px 0";e.textContent=c.by+": "+c.body;box.append(e)}}
 async function cfresh(id,box){try{const d=await rpc("vg_state",{p_token:token}),p=d.players.find(x=>x.id==id);if(!p)return;const old=players.find(x=>x.id==id);if(old)old.comments=p.comments;clist(box,p.comments)}catch(e){}}
+/* red dots: new comments show on the Core, new attacks on History */
+let news={c:false,a:false},lastAtk="";
+const seenKey=()=>"seen_"+myId,seen=()=>{try{return JSON.parse(localStorage.getItem(seenKey()))||{}}catch(e){return{}}};
+function mark(o){try{localStorage.setItem(seenKey(),JSON.stringify({...seen(),...o}))}catch(e){}newsShow()}
+function newsShow(){const on=!!(token&&synced),x=on?seen():{};news={c:on&&(S.notes||[]).length>(x.c||0),a:on&&!!lastAtk&&lastAtk>(x.a||"")};
+ $("bHist").classList.toggle("dot",news.a);if(!battle&&!press)draw()}
+let checking=false;
+async function newsCheck(){if(!token||!synced||battle||document.hidden||checking)return;checking=true;const t=token;
+ try{const[d,h]=await Promise.all([rpc("vg_state",{p_token:t}),rpc("vg_history",{p_token:t})]);
+  if(t==token){const me=d.players.find(p=>p.id==myId);if(me)S.notes=me.comments;lastAtk=h.reduce((m,a)=>a.created_at>m?a.created_at:m,"");
+   if(!$("hpanel").hidden&&!htab&&lastAtk)mark({a:lastAtk});else newsShow()}}catch(e){}checking=false}
+setInterval(newsCheck,30000);
 const isMe=p=>p.id==myId||(token&&p.name==$("name").value);
 function pcards(box){box.textContent="";
  const list=found.map(id=>players.find(p=>p.id==id)).filter(Boolean);
@@ -666,6 +697,7 @@ const when=t=>new Date(t).toLocaleString();
 async function incoming(box){box.textContent="Loading…";
  if(!token){box.textContent="Log in to see who attacked you.";return}
  try{const list=await rpc("vg_history",{p_token:token});box.textContent="";
+  lastAtk=list.reduce((m,a)=>a.created_at>m?a.created_at:m,"");if(lastAtk)mark({a:lastAtk});
   if(!list.length){box.textContent="Nobody has attacked your base yet.";return}
   for(const a of list){const e=document.createElement("p");
    e.textContent=`${when(a.created_at)}: ${a.name} ${a.won?`raided you and took $${a.amount}`:a.replay?.gaveUp?"gave up attacking":"attacked and failed"}.`;
@@ -689,4 +721,5 @@ $("sim").addEventListener("click",()=>{sp.hidden=true});
 $("bTab").onclick=()=>{close();wire=null;if(battle)end(true);else{tool="move";load()}};
 $("target").onchange=e=>S.pick=e.target.value;
 fix(S.base);draw();load();
+document.addEventListener("visibilitychange",newsCheck);
 </script></body></html>
