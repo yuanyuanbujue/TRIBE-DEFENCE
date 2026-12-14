@@ -191,8 +191,8 @@ function draw(){
    el("text",{y:30,style:"font-size:10px"},B?(b.t=="net"?"virus "+n.v.length+"/"+SLOTS("net"):Math.ceil(n.hp)+"hp "+(n.red?n.v.length+"/"+SLOTS(b.t)+"v":"")):b.t=="gen"?"$"+Math.floor(b.s||0)+" · "+links(i,base).length+"/"+d[1]+"🔗":links(i,base).length+"/"+d[1]+" wires"));
   if(B){if(b.t!="net")g.append(el("rect",{x:-28,y:-36,width:56*Math.max(0,n.hp)/d[4],height:4,fill:"#3ddc84"}));aura(g,n,i);
    if(healed().has(i)&&n.hp<d[4])g.append(el("text",{x:-22,y:-20,style:"fill:#4ade80;font-size:22px;font-weight:900;stroke:#000;stroke-width:3;paint-order:stroke"},"+"));
-   if(n.sh>0){g.append(el("rect",{x:-28,y:-42,width:56,height:5,fill:"#17213a"}),el("rect",{x:-28,y:-42,width:56*Math.min(1,n.sh/d[4]),height:5,fill:"#4de1ff"}),
-    el("text",{y:-45,style:"fill:#4de1ff;stroke:#000;stroke-width:3;paint-order:stroke;font-weight:700"},"shield "+Math.ceil(n.sh)+" hp"))}}
+   if(n.sh>0){g.append(el("rect",{x:-28,y:-42,width:56,height:5,fill:"#17213a"}),el("rect",{x:-28,y:-42,width:56*Math.min(1,n.sh/(80*power(B.lv,"shield"))),height:5,fill:"#4de1ff"}),
+    el("text",{y:-45,style:"fill:#4de1ff;stroke:#000;stroke-width:3;paint-order:stroke;font-weight:700"},"shield "+Math.ceil(n.sh)+" hp"+(n.v.filter(v=>v.t=="shield").length>1?` +${n.v.filter(v=>v.t=="shield").length-1}`:"")))}}
   if(!B&&b.t=="core"&&news.c)g.append(el("circle",{cx:26,cy:-28,r:7,fill:"#ff2d2d",stroke:"#fff","stroke-width":2}));
   if(!B&&b.t=="coder"&&queue.length)runs().forEach((r,k)=>g.append(el("text",{x:36,y:-14+k*15,style:`text-anchor:start;font-weight:800;fill:${k?"#cfd8d3":"#ffd23f"};stroke:#000;stroke-width:3;paint-order:stroke`},(k?"then ":"▶ ")+runName(r))));
   g.onkeydown=e=>{if(e.key=="Enter")B?tap(i):menu(i)};m.append(g)});
@@ -383,21 +383,35 @@ $("go").onclick=async()=>{
 };
 const nodes=base=>base.b.map(b=>({hp:T[b.t][4],red:b.t=="net",sh:0,v:[],anti:b.t=="sentry",hits:0,cool:1}));
 /* bot puts one virus per step on a red building that can use it */
+/* one virus per step: score every possible placement and take the best one */
 function botMove(){
- const B=battle,N=B.n.length,isS=i=>B.base.b[i].t=="sentry";
- /* 1. a captured Sentry always gets viruses first, even if nothing is left to attack from it */
- for(let i=0;i<N;i++){const n=B.n[i];if(!isS(i)||!n.red||n.v.length>=SLOTS("sentry"))continue;
-  const v=B.u.shield>0&&!n.v.some(x=>x.t=="shield")&&n.sh<=0?"shield":B.u.laser>0?"laser":B.u.gun>0?"gun":B.u.shield>0?"shield":null;
-  if(!v)continue;B.u[v]--;n.v.push({t:v,wait:V[v][2]});return}
- /* 2. everything else; keep a few viruses back while a Sentry is still uncaptured */
- const keep=B.n.some((n,i)=>isS(i)&&!n.red)?{laser:4,shield:2,gun:0}:{laser:0,shield:0,gun:0};
- const threat=B.base.b.some(b=>b.t=="sentry");
- for(let i=0;i<N;i++){const n=B.n[i],type=B.base.b[i].t,near=links(i,B.base);
-  if(!n.red||isS(i)||n.v.length>=SLOTS(type))continue;
-  const v=threat&&type!="net"&&n.sh<=0&&!n.v.some(x=>x.t=="shield")?"shield":near.some(j=>!B.n[j].red)?(B.u.laser>0?"laser":"gun"):null;
-  if(!v||B.u[v]<=keep[v])continue;
-  B.u[v]--;n.v.push({t:v,wait:V[v][2]});return}
+ const B=battle,type=i=>B.base.b[i].t,worth=i=>({sentry:50,ldef:45,core:40,bug:35,mbank:20,gen:20}[type(i)]||10);
+ let best=null;const add=(score,i,v)=>{if(B.u[v]>0&&(!best||score>best.score))best={score,i,v}};
+ /* damage per second from connected towers: anti-virus pellets 8 every 1.5s, Laser Def 8/s */
+ const dpsOf=i=>type(i)=="net"?0:links(i,B.base).reduce((t,j)=>B.n[j].red?t:t+(B.n[j].anti?5.3:0)+(type(j)=="ldef"?8:0),0),
+  SH=80*power(B.lv,"shield"),
+  /* red buildings under fire with no shield at all: they need a first shield before anything gets a second one */
+  bare=B.n.filter((n,i)=>n.red&&type(i)!="net"&&dpsOf(i)>0&&!n.v.some(x=>x.t=="shield")).length;
+ B.n.forEach((n,i)=>{if(!n.red||n.v.length>=SLOTS(type(i)))return;
+  const near=links(i,B.base),foes=near.filter(j=>!B.n[j].red),shielded=n.v.some(x=>x.t=="shield"),
+   danger=n.hp<T[type(i)][4]||near.some(j=>B.n[j].anti&&!B.n[j].red||!B.n[j].red&&type(j)=="ldef"),bonus=type(i)=="sentry"?30:0,
+   dps=dpsOf(i),shields=n.v.filter(x=>x.t=="shield");
+  if(danger&&!shielded)add(100+worth(i)+bonus,i,"shield");
+  /* DOUBLE SHIELD decision. When a shield breaks, the next one needs time to deploy (500ms) and the building is bare in that gap.
+     So a backup must already be deployed BEFORE the front shield breaks. Put one down when:
+       - exactly one shield is up and towers are shooting this building,
+       - the front shield will break soon (its remaining life is short), so the backup finishes deploying in time,
+       - the building matters (valuable) or would die quickly with no shield,
+       - there are spare shields left after every other threatened building has its first one. */
+  else if(shields.length==1&&dps>0){
+   const left=shields.reduce((t,x)=>t+(x.hp??SH),0),life=left/dps,dieBare=n.hp/dps,important=worth(i)+bonus>=35;
+   if(life<=12&&(important||dieBare<=25)&&B.u.shield>bare)add(92+worth(i)+bonus,i,"shield")}
+  if(foes.length){const main=(foes.length>1&&B.u.gun>0)||!(B.u.laser>0)?"gun":"laser";
+   add(60+worth(foes[0])+bonus-n.v.length*4,i,main);add(5-n.v.length,i,main=="gun"?"laser":"gun")}});
+ if(best){B.u[best.v]--;B.n[best.i].v.push({t:best.v,wait:V[best.v][2]})}
 }
+/* shields take hits one at a time, in the order they were placed */
+const setSh=n=>n.sh=n.v.find(v=>v.t=="shield"&&v.hp>0)?.hp||0;
 /* battle: tap a building to pick it, then deploy or cancel from its panel */
 function place(i){const B=battle;if(B.sim||i<0)return;B.pick=sel=i;draw()}
 function deployAt(v){const B=battle;if(!B||B.sim||B.pick==null)return;const i=B.pick,n=B.n[i];
@@ -406,7 +420,7 @@ function deployAt(v){const B=battle;if(!B||B.sim||B.pick==null)return;const i=B.
  if(B.u[v]<1)return say("No "+v+" viruses left.");
  B.u[v]--;n.v.push({t:v,wait:V[v][2]});B.log?.push([B.tick|0,i,v]);keep();draw()}
 /* cancel: a virus still deploying goes back to you; a deployed one is only removed */
-function dropVirus(n,k){const B=battle,[x]=n.v.splice(k,1);if(!x)return;const back=x.wait>0;if(back)B.u[x.t]++;return{x,back}}
+function dropVirus(n,k){const B=battle,[x]=n.v.splice(k,1);if(!x)return;const back=x.wait>0;if(back)B.u[x.t]++;setSh(n);return{x,back}}
 function cancelAt(x){const B=battle;if(!B||B.sim)return;const n=B.n[B.pick],k=n.v.indexOf(x);if(k<0)return;
  const r=dropVirus(n,k);B.log?.push([B.tick|0,B.pick,x.t,k+1]);keep();draw();say(r.back?`Cancelled. ${x.t} virus returned.`:`Removed ${x.t} virus.`)}
 let dsig="";
@@ -485,7 +499,9 @@ async function end(gave){
  resultModal({win,gaveUp:!!gave&&!win,name:B.p.name,pts:B.pts,stolen,practice:B.p.id=="bot",lv:B.lv,left:rec.left,note:t.includes("You stole")?"":t.replace(/^Attack over:[^.]*\.\s*/,""),target:B.p.id!="bot"&&token?B.p:null});
 }
 function damage(i,amount){
- const B=battle,n=B.n[i],type=B.base.b[i].t,a=Math.min(n.sh,amount);n.sh-=a;n.hp-=amount-a;
+ const B=battle,n=B.n[i],type=B.base.b[i].t,front=n.v.find(v=>v.t=="shield"&&v.hp>0);
+ if(front){front.hp-=amount;if(front.hp<=0)n.v.splice(n.v.indexOf(front),1)}else n.hp-=amount; /* the breaking hit stops at that shield */
+ setSh(n);
  if(n.hp<=0)Object.assign(n,{red:false,hp:T[type][4],v:[],sh:0,hits:0,anti:n.was,cool:1.5})
 }
 /* each safe Laser Def fires at one red building wired to it (Internet has no health) */
@@ -536,7 +552,7 @@ function step(dt){
  const B=battle;B.time-=dt;B.tick=(B.tick|0)+1;
  B.n.forEach(n=>{n.v=n.v.filter(v=>{if(v.wait>0){v.wait-=dt*1000;if(v.wait<=0){v.ok=1.5;say("✅ "+v.t[0].toUpperCase()+v.t.slice(1)+" virus deployed.")}return true}
    if(v.ok>0)v.ok-=dt;
-   if(v.t=="shield"){if(!v.used){v.used=true;n.sh+=80*power(B.lv,"shield")}return n.sh>0}return true})});
+   if(v.t=="shield"&&!v.used){v.used=true;v.hp=80*power(B.lv,"shield")}return true});setSh(n)});
  for(const {to,count} of shots())B.n[to].hp-=laserHit(count)*power(B.lv,"laser");
  for(const {to} of bullets())B.n[to].hp-=.5*power(B.lv,"gun");
  B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0)Object.assign(n,{red:true,hp:T[B.base.b[i].t][4],v:[],was:n.anti,anti:false,hits:0})});
