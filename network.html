@@ -816,9 +816,9 @@ $("histBtn").onclick=async()=>{
   box.replaceChildren(...rows)}catch(e){say(e.message)}
 };
 /* ---- Build dock: deploy a building at the middle of the screen and push neighbours away smoothly ---- */
-const CX=360,CY=300;let deploying=false,offs=null;
+let CX=360,CY=300,deploying=false,offs=null;
 const hits=(a,b)=>Math.abs(a.x-b.x)<64&&Math.abs(a.y-b.y)<68;
-const inMap=(x,y)=>x>=32&&x<=688&&y>=34&&y<=566;
+const inMap=(x,y)=>Math.abs(x-CX)<=328&&Math.abs(y-CY)<=266; /* room around the spot being built on */
 function nearFree(b,settled){
  if(!offs){offs=[];for(let dx=-360;dx<=360;dx+=6)for(let dy=-300;dy<=300;dy+=6)offs.push([dx,dy,dx*dx+dy*dy]);offs.sort((a,c)=>a[2]-c[2])}
  for(const [dx,dy] of offs){const q={x:b.x+dx,y:b.y+dy};if(inMap(q.x,q.y)&&!settled.some(o=>hits(q,o)))return q}
@@ -827,6 +827,7 @@ function deploy(k){
  const d=T[k];if(battle||deploying)return;
  if(count(k)>=d[3])return say(`Limit reached for ${d[0]}.`);
  if(S.money<d[2])return say("Not enough money.");
+ {const v=viewSize();CX=Math.round(cam.x+v.w/2);CY=Math.round(cam.y+v.h/2)} /* the middle of what the player is looking at */
  const list=S.base.b,nb={t:k,x:CX,y:CY,s:0,pop:0},settled=[nb],from=list.map(b=>({x:b.x,y:b.y})),to=[];
  const order=list.map((_,i)=>i).sort((a,b)=>Math.hypot(list[a].x-CX,list[a].y-CY)-Math.hypot(list[b].x-CX,list[b].y-CY));
  for(const i of order){const b=list[i],q=settled.some(o=>hits(b,o))?nearFree(b,settled):{x:b.x,y:b.y};to[i]=q;settled.push(q)}
