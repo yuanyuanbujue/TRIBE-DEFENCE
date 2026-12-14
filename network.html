@@ -100,7 +100,7 @@ const $=i=>document.getElementById(i);
 /* one battle step lasts 0.5s at 1x, 0.25s at 2x, 0.125s at 4x, so animations match */
 const DUR=()=>(0.5/(battle?.speed||1))+"s";
 /* type: [name, joints, cost, limit, hp, colour] */
-const T={core:["Core",6,0,1,200,"#e0a82e"],net:["Internet",1,50,9,100,"#2f9bff"],coder:["Coder",3,150,1,100,"#a874ff"],vbank:["V-Bank",3,80,5,100,"#2ec4b6"],mbank:["M-Bank",4,100,9,100,"#3ddc84"],gen:["Generator",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Laser Def",4,200,9,150,"#93a7ba"],bug:["AI Bug",5,220,2,150,"#22d3ee"],cannon:["Charge Cannon",5,300,4,150,"#ff7a45"],door:["Password Door",3,180,6,150,"#d4a24c"],upg:["Upgrader",3,250,1,100,"#f472b6"]};
+const T={core:["Core",6,0,1,200,"#e0a82e"],net:["Internet",1,50,9,100,"#2f9bff"],coder:["Coder",3,150,1,100,"#a874ff"],vbank:["V-Bank",3,80,5,100,"#2ec4b6"],mbank:["M-Bank",4,100,9,100,"#3ddc84"],gen:["Generator",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Laser Def",4,200,9,150,"#93a7ba"],bug:["AI Bug",5,220,2,150,"#22d3ee"],cannon:["Charge Cannon",5,300,4,150,"#ff7a45"],door:["Password Door",3,180,3,150,"#d4a24c"],upg:["Upgrader",3,250,1,100,"#f472b6"]};
 /* virus slots: Internet keeps 1 wire but holds 3 viruses; other buildings use their wire count */
 const SLOTS=t=>t=="net"?3:T[t][1];
 const V={laser:[15,4,2000],shield:[10,3,500],gun:[25,5,700],decrypter:[40,8,1000]}; /* cost, build seconds, placement ms */
