@@ -382,7 +382,7 @@ $("go").onclick=async()=>{
  const practice=p.id=="bot";
  if(!practice&&!(S.units.laser>0||S.units.gun>0))return say("Code some laser or gun viruses first.");
  const base=structuredClone(p.base);
- battle={p,base,log:[],time:timeFor(base),u:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:8}:S.units,u0:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:8,lv:{...S.units.lv}}:{...S.units,lv:{...S.units.lv}},lv:{...S.units.lv},n:nodes(base)};
+ battle={p,base,log:[],time:timeFor(base),u:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1}:S.units,u0:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1,lv:{...S.units.lv}}:{...S.units,lv:{...S.units.lv}},lv:{...S.units.lv},n:nodes(base)};
  $("cbox").textContent="";tool="laser";sel=null;say(`Attack started. You have ${battle.time} seconds.`);draw();
 };
 const nodes=base=>base.b.map(b=>({hp:T[b.t][4],red:b.t=="net",sh:0,v:[],anti:b.t=="sentry",hits:0,cool:1,lock:b.t=="door",charge:0}));
@@ -576,8 +576,8 @@ function decrypt(dt){
    if(v.ch>=DEC_TIME/power(B.lv,"decrypter")){B.n[to].lock=false;v.dead=true;B.flash.push({from,to});say("🔓 Password door unlocked.")}}
   n.v=n.v.filter(v=>!v.dead)})
 }
-/* spread virus: each one hits ONE wired building for gun damage, no stacking bonus */
-function sprays(){const B=battle,out=[];B.n.forEach((n,from)=>{if(!n.red)return;const c=n.v.filter(v=>v.t=="spread"&&v.wait<=0).length,to=links(from,B.base).find(j=>!B.n[j].red);
+/* spread virus: each one hits ONE wired building for gun damage, no stacking bonus. It only starts attacking after it has tried to spread (clone first, then fight). */
+function sprays(){const B=battle,out=[];B.n.forEach((n,from)=>{if(!n.red)return;const c=n.v.filter(v=>v.t=="spread"&&v.wait<=0&&v.tried).length,to=links(from,B.base).find(j=>!B.n[j].red);
  if(to!=null)for(let k=0;k<c;k++)out.push({from,to,k})});return out}
 /* where a new clone should go: another red building with a free slot that touches enemy buildings, preferring few spread viruses and short distance */
 function spreadTarget(from){const B=battle;let best=null,top=-1e9;
@@ -589,10 +589,10 @@ function spreadTarget(from){const B=battle;let best=null,top=-1e9;
 function spreadTick(dt){
  const B=battle;B.proj=B.proj||[];
  B.n.forEach((n,from)=>{if(!n.red)return;for(const v of n.v){if(v.t!="spread"||v.wait>0||v.sent)continue;
-  const to=spreadTarget(from);if(to==null)continue;
+  const to=spreadTarget(from);v.tried=true;if(to==null)continue; /* no place to spread: it just starts attacking, and keeps looking */
   v.sent=true;B.n[to].res=(B.n[to].res||0)+1;B.proj.push({from,to,t:0})}});
  B.proj=B.proj.filter(p=>{p.t+=dt;if(p.t<1)return true;const m=B.n[p.to];m.res=Math.max(0,(m.res||1)-1);
-  if(m.red&&m.v.length<SLOTS(B.base.b[p.to].t))m.v.push({t:"spread",wait:V.spread[2],clone:true,sent:true});return false})}
+  if(m.red&&m.v.length<SLOTS(B.base.b[p.to].t))m.v.push({t:"spread",wait:V.spread[2],clone:true,sent:true,tried:true});return false})}
 function step(dt){
  const B=battle;B.time-=dt;B.tick=(B.tick|0)+1;B.zaps=[];B.flash=[];
  const res=i=>B.n[i].lock?1-DOOR_RES:1; /* a locked door shrugs off most laser and gun damage */
@@ -704,7 +704,7 @@ function frame(){
 function startSim(endless){
  if(battle)return;const p=problem();if(p)return say(p);close();wire=null;
  const base=structuredClone(S.base);
- battle={sim:true,p:{id:"bot",comments:S.notes},base,time:timeFor(base),u:endless?{laser:Infinity,shield:Infinity,gun:Infinity,decrypter:Infinity,spread:Infinity}:{laser:30,shield:15,gun:15,decrypter:6,spread:8},endless,lv:{...S.units.lv},n:nodes(base)};
+ battle={sim:true,p:{id:"bot",comments:S.notes},base,time:timeFor(base),u:endless?{laser:Infinity,shield:Infinity,gun:Infinity,decrypter:Infinity,spread:0}:{laser:30,shield:15,gun:15,decrypter:6,spread:1},endless,lv:{...S.units.lv},n:nodes(base)};
  tool="move";say(`The bot is attacking. ${battle.time} seconds.`);draw();
 }
 $("sim").onclick=()=>startSim(false);$("sim2").onclick=()=>startSim(true);
