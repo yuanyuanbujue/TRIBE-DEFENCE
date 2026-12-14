@@ -75,6 +75,7 @@ input,textarea{font-size:16px}
 #dpanel{position:fixed;left:8px;right:8px;max-width:520px;margin:auto;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:10;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:8px}#dpanel[hidden]{display:none}
 
 #bReset{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:9;font-size:13px;background:var(--panel)}body.bat #bReset{display:none}
+#bCollect{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:9;font-size:13px;background:var(--panel)}#bCollect:disabled{opacity:.5}body.bat #bCollect{display:none}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -86,7 +87,7 @@ input,textarea{font-size:16px}
 <p id="help"></p>
 <div id="notes"></div><div id="cbox"></div>
 </main>
-<div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="flash"></div><div id="dpanel" hidden></div><button id="bReset">♻ Reset</button>
+<div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="flash"></div><div id="dpanel" hidden></div><button id="bReset">♻ Reset</button><button id="bCollect">💰 Collect all</button>
 <div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button><button id="bVirus" aria-expanded="false">🦠 Virus</button></div><div id="vpanel" hidden></div><div id="bpanel" hidden></div></div>
 <div id="auth"><div class="box"><h1>Network Siege</h1><p>Create an account to play, or log in to continue. Your progress is saved to your account. No email needed.</p>
 <input id="aname" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username">
@@ -134,8 +135,8 @@ let S={base:fresh(),money:600,units:{laser:4,shield:2},pend:[0,0,0]},token=null,
 try{const s=JSON.parse(localStorage.getItem("ns"));if(s)S=s;token=localStorage.getItem("vr_token")}catch(e){}
 let synced=false,asT=null;
 /* a fingerprint of the base (types, positions, wires) so we can tell whether the account already has the latest version */
-const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y,x.lv||1,x.up||0]))+JSON.stringify(b.l),layoutSig=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
-const base0=()=>({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y,lv:b.lv||1,up:b.up||0})),l:S.base.l});
+const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y,x.lv||1,x.up||0,!!x.at]))+JSON.stringify(b.l),layoutSig=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
+const base0=()=>({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y,lv:b.lv||1,up:b.up||0,...(b.t=="gen"?{s:b.s||0,at:b.at||Date.now()}:{})})),l:S.base.l});
 /* progress lives in the account: save shortly after every change (base only when fully connected; money always) */
 function autoSave(){if(!token||battle||!synced)return;clearTimeout(asT);asT=setTimeout(()=>{if(!token||battle)return;const b=problem()?null:base0(),dirty=b&&sigOf(b)!=S.syncedSig;if(!dirty&&!Math.round(delta))return;sync(b)},600)}
 /* last chance when the tab closes or goes to the background */
@@ -230,7 +231,7 @@ function draw(){
  if(B?.sim){[1,2,4].forEach(x=>t.append(btn(x+"x",()=>{B.speed=x;draw()},(B.speed||1)==x)));t.append(btn("Stop",()=>{battle=null;tool="move";draw();say("Stopped.")}));
   {const lab=document.createElement("span");lab.style.margin="0 8px";lab.textContent=B.endless?"Bot has unlimited viruses":B.replay&&!B.u0?`Attacker placed: laser ${B.used.laser} · shield ${B.used.shield} · gun ${B.used.gun||0} · decrypter ${B.used.decrypter||0} · spread ${B.used.spread||0} · brute force ${B.used.bomb||0}`:`Attacker has left: laser ${B.u.laser} · shield ${B.u.shield} · gun ${B.u.gun||0} · decrypter ${B.u.decrypter||0} · spread ${B.u.spread||0} · brute force ${B.u.bomb||0}`;t.append(lab);const L=document.createElement("span");L.textContent=lvText(B.lv);t.append(L)}$("help").textContent=B.replay?"Replay of a real attack on your base.":"A bot is attacking a copy of your base. Your money, buildings and viruses are safe."}
  else if(B){{const l=document.createElement("span");l.textContent="Tap a building to add or cancel viruses. "+lvText(B.lv);t.append(l)}t.append(btn("Retreat",()=>end(true)));
-  $("help").textContent="Internet points are already yours (red). Put viruses only on red buildings, up to its maximum wire count. A laser fires at a normal building wired to it, and lasers stacked on one building hit harder; a shield protects its own building. Green rings mark anti-virus buildings. They fire black pellets down their wires: 5 hits turn a normal building into another anti-virus building, and hits on your red buildings drain their health. Three points: take the Core, then all money (Core, M-Banks and Generators red together), then every building. All money steals 25%. A Password Door shrugs off lasers and guns until a decrypter virus on a red building wired to it charges and breaks its lock. A Charge Cannon charges up, then fires one huge shot. A spread virus hits one building, and when it deploys it sends a free clone to a red building (its own first). Clones spread too, until the slots are full."}
+  $("help").textContent="Internet points are already yours (red). Put viruses only on red buildings, up to its maximum wire count. A laser fires at a normal building wired to it, and lasers stacked on one building hit harder; a shield protects its own building. Green rings mark anti-virus buildings. They fire black pellets down their wires: 5 hits turn a normal building into another anti-virus building, and hits on your red buildings drain their health. Three points: take the Core, then all money (Core, M-Banks and Generators red together), then every building. All money steals 25%. A Password Door shrugs off lasers and guns until a decrypter virus on a red building wired to it charges and breaks its lock. A Charge Cannon charges up, then fires one huge shot. A spread virus hits one building, and it keeps sending free clones to red buildings with a free slot (its own first). Clones spread too, until the slots are full."}
  else{  const section=(title,items)=>{const box=document.createElement("div"),h=document.createElement("h3"),grid=document.createElement("div");box.className="sec";grid.className="grid";h.textContent=title;grid.append(...items);box.append(h,grid);t.append(box)};
   const mk=(k)=>{const d=T[k],b=btn("",()=>set(k),tool==k),pic=el("svg",{viewBox:"-32 -34 64 60",width:46,height:44});
    const full=count(k)>=d[3],poor=S.money<d[2];pic.append(icon(k,d[5]));
@@ -283,6 +284,14 @@ function startUp(i){const b=S.base.b[i];if(!b||battle)return;const t=b.t,L=blv(b
  if(token&&problem())return say("Wire every building to the Core first, so the upgrade can be saved online.");
  pay(-cost);b.up=Date.now()+upSecs(L)*1000;keep();draw();renderInfo(true);
  say(`Upgrading ${T[t][0]} to level ${L+1}: ${mmss(upSecs(L)*1000)}. It ${OFFTXT[t]||"does not work"} until it is done.`)}
+/* Generators earn by the clock, so they keep earning while the game is closed (up to what they can hold). Nothing is made during an upgrade. */
+function accrue(){const now=Date.now();let fresh=false;
+ for(const b of S.base.b){if(b.t!="gen")continue;
+  if(!b.at){b.at=now;fresh=true}
+  if(upping(b)){b.at=now;continue}
+  const from=b.up?Math.max(b.at,b.up):b.at,rate=F(blv(b)+(b.up?1:0),.5);
+  b.s=Math.min(100*rate,(b.s||0)+Math.max(0,now-from)/1000*rate);b.at=now}
+ keep0();if(fresh)keep()}
 /* upgrades finish by themselves, even while you were away */
 function finishUps(){let ch=false;for(const b of S.base.b)if(b.up&&b.up<=Date.now()){b.lv=blv(b)+1;delete b.up;ch=true;say(`${T[b.t][0]} is now level ${b.lv}.`)}if(ch){keep();draw()}}
 function renderInfo(force){const u=infoUI;if(!u)return;const b=S.base.b[u.i];if(!b){infoUI=null;return}
@@ -657,12 +666,13 @@ function spreadTarget(from){const B=battle;let best=null,top=-1e9;
   const foes=links(j,B.base).filter(x=>!B.n[x].red).length;
   const a=B.base.b[from],b=B.base.b[j],sc=foes*10-n.v.filter(v=>v.t=="spread").length*6-Math.hypot(a.x-b.x,a.y-b.y)/60;
   if(sc>top){top=sc;best=j}});return best}
-/* every deployed spread virus fires ONE clone projectile, and clones do the same, so a single virus keeps spreading until the free slots are full. It fills its own building first (even with no enemy building next to it), then moves on. The projectile flies 1 second, then the clone starts deploying. */
+/* every deployed spread virus keeps firing clones (one a second) whenever a building you control has a free slot. It fills its own building first. The projectile flies 1 second, then the clone starts deploying. */
 function spreadTick(dt){
  const B=battle;B.proj=B.proj||[];
- B.n.forEach((n,from)=>{if(!n.red)return;for(const v of n.v){if(v.t!="spread"||v.wait>0||v.sent)continue;
+ B.n.forEach((n,from)=>{if(!n.red)return;for(const v of n.v){if(v.t!="spread"||v.wait>0)continue;
+  if(v.cd>0){v.cd-=dt;if(v.cd>0)continue}
   const to=spreadTarget(from);v.tried=true;if(to==null)continue; /* no place to spread: it just starts attacking, and keeps looking */
-  v.sent=true;B.n[to].res=(B.n[to].res||0)+1;B.proj.push({from,to,t:0})}});
+  v.cd=1;B.n[to].res=(B.n[to].res||0)+1;B.proj.push({from,to,t:0})}});
  B.proj=B.proj.filter(p=>{p.t+=dt;if(p.t<1)return true;const m=B.n[p.to];m.res=Math.max(0,(m.res||1)-1);
   if(m.red&&filled(m)<m.slots)m.v.push({t:"spread",wait:V.spread[2],clone:true});return false})}
 /* brute force virus: as soon as it has deployed it hits one wired building very hard, then it is gone. With no target next to it, it waits. */
@@ -681,8 +691,7 @@ function step(dt){
  for(const {to} of bullets())B.n[to].hp-=1*power(B.lv,"gun")*res(to);
  for(const {to} of sprays())B.n[to].hp-=1*power(B.lv,"spread")*res(to);
  bombs(res);spreadTick(dt);
- B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,v:[],was:n.anti,anti:false,hits:0});
-  for(const m of B.n)for(const v of m.v)if(v.t=="spread")v.sent=false; /* a building was captured (or captured again): every spread virus can clone once more */}});
+ B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,v:[],was:n.anti,anti:false,hits:0});}});
  for(const {from,to} of guns())damage(to,4*F(B.n[from].lv,.3));
  cannons(dt);decrypt(dt);
  bugTick();
@@ -778,7 +787,7 @@ function frame(){
    step(.5);
    if(B.replay&&battle===B&&B.tick>=B.replay.ticks)end()}
   return}
- S.base.b.forEach(b=>{if(b.t=="gen"&&!upping(b))b.s=Math.min(100*F(blv(b),.5),(b.s||0)+.5*F(blv(b),.5))});
+ accrue();
  finishUps();infoTick();
  qrun();
  vfill();
@@ -910,7 +919,7 @@ function vbuild(){const p=$("vpanel"),line=()=>p.appendChild(document.createElem
   add("b").textContent=({laser:"🔴 ",shield:"🛡️ ",gun:"🔫 ",decrypter:"🔓 ",spread:"🧬 ",bomb:"💥 "}[v])+nm(v)[0].toUpperCase()+nm(v).slice(1)+" virus";
   add("span","price").textContent=`Cost $${V[v][0]}`;const own=add("small");
   add("small").textContent=`${V[v][1]}s to code`;
-  add("small","desc").textContent={laser:"Attacks one wired building. Stacks for more damage.",shield:"Shields its own building.",gun:"Fast bullets at every wired building. Each one shoots separately.",decrypter:"Charges, then breaks the lock of a wired Password Door. Used up after one shot. Does nothing else.",spread:"Hits one wired building like a gun. When it deploys it fires a free clone of itself onto its own building, and clones do the same until that building is full. After that they spread to other buildings you control.",bomb:"One huge hit on one wired building, then it is gone. Deploys very fast. Takes 3 spaces in your V-Bank."}[v];
+  add("small","desc").textContent={laser:"Attacks one wired building. Stacks for more damage.",shield:"Shields its own building.",gun:"Fast bullets at every wired building. Each one shoots separately.",decrypter:"Charges, then breaks the lock of a wired Password Door. Used up after one shot. Does nothing else.",spread:"Hits one wired building like a gun. When it deploys it keeps firing free clones of itself whenever there is a free slot: its own building first, then other buildings you control.",bomb:"One huge hit on one wired building, then it is gone. Deploys very fast. Takes 3 spaces in your V-Bank."}[v];
   const del=btn(`🗑 Delete 1 ${nm(v)}`,()=>{if(battle||!qload()||S.units[v]<1)return;S.units[v]--;keep();sync();draw();note.textContent=`Deleted 1 ${nm(v)} virus.`}),cell=document.createElement("div");
   cell.style.cssText="display:flex;flex-direction:column;gap:4px";const up=btn("",()=>{const l=lvl(S.units.lv,v),cost=vUpCost(l);if(battle||!qload()||!act("upg")||l>=VMAX)return;
    if(S.money<cost){note.textContent="Not enough money.";return}
@@ -935,6 +944,14 @@ function vshow(on){if(on){if(!vui)vbuild();vui.note.textContent="";$("bpanel").h
  $("vpanel").hidden=!on;$("bVirus").setAttribute("aria-expanded",on);$("bVirus").classList.toggle("on",on);vfill()}
 setInterval(vfill,100);
 $("bVirus").onclick=()=>vshow($("vpanel").hidden);
+/* Collect all: empty every Generator at once, as far as there is money space */
+const waiting=()=>S.base.b.reduce((t,b)=>t+(b.t=="gen"?Math.floor(b.s||0):0),0);
+function collectAll(){if(battle||(token&&!synced))return;let got=0;
+ for(const b of S.base.b){if(b.t!="gen")continue;const g=Math.min(Math.floor(b.s||0),Math.max(0,Math.floor(cap()-S.money)));if(g){b.s-=g;pay(g);got+=g}}
+ if(got){keep();draw()}
+ say(got?`Collected $${got}.`+(waiting()?" Money space is full. Build or upgrade an M-Bank for the rest.":""):waiting()?"Money space is full.":count("gen")?"Nothing to collect yet.":"Build a Generator to make money.")}
+$("bCollect").onclick=collectAll;
+setInterval(()=>{const w=waiting(),el=$("bCollect"),t="💰 Collect all"+(w?` $${w}`:"");if(el.textContent!=t)el.textContent=t;el.disabled=!w},300);
 ["bSearch","bHist","bhandle"].forEach(i=>["pointerdown","click","keydown"].forEach(e=>$(i).addEventListener(e,()=>vshow(false))));
 let htab=0;
 const when=t=>new Date(t).toLocaleString();
