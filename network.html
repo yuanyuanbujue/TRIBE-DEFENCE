@@ -255,6 +255,7 @@ function draw(){
 function notes(){
  const box=$("notes");box.textContent="";const p=battle?.p;
  const h=document.createElement("h3");h.textContent=p?"Comments on this base":"Comments on your base";box.append(h);
+ if(p&&!battle.sim&&!battle.pts?.core){h.textContent="Take control of the Core to see comments on this base.";return}
  for(const c of (p?p.comments:S.notes)||[]){const e=document.createElement("p");e.textContent=c.by+": "+c.body;box.append(e)}
 }
 function commentBox(p){const a=document.createElement("textarea"),b=btn("Post comment",async()=>{try{await rpc("vg_comment",{p_token:token,p_target:p.id,p_body:a.value});say("Comment posted.");a.remove();b.remove()}catch(e){say(e.message)}});a.maxLength=800;a.placeholder="One comment, up to 100 words";a.setAttribute("aria-label","Comment");$("cbox").replaceChildren(a,b)}
@@ -548,7 +549,7 @@ function resultModal(o){
  if(o.note){const p=document.createElement("p");p.textContent=o.note;p.style.fontSize="13px";bx.append(p)}
  if(o.lv){const p=document.createElement("p");p.style.cssText="font-size:12px;margin:4px 0";p.textContent=lvText(o.lv);bx.append(p)}
  if(o.left){const p=document.createElement("p");p.style.cssText="font-size:12px;opacity:.75;margin:4px 0";p.textContent=`Viruses left: laser ${o.left.laser}, shield ${o.left.shield} · gun ${o.left.gun||0} · decrypter ${o.left.decrypter||0} · spread ${o.left.spread||0}`;bx.append(p)}
- if(o.target){
+ if(o.target&&o.pts?.core){
   const others=document.createElement("div");clist(others,o.target.comments);cfresh(o.target.id,others);
   const head=document.createElement("b");head.textContent="Comments on "+o.name+"'s base";bx.append(head,others);
   const lab=document.createElement("b");lab.textContent="Leave a comment on "+o.name+"'s base";bx.append(lab);
@@ -557,8 +558,9 @@ function resultModal(o){
   const post=btn("Post comment",async()=>{if(!a.value.trim())return st.textContent="Write something first.";post.disabled=true;try{await rpc("vg_comment",{p_token:token,p_target:o.target.id,p_body:a.value});cfresh(o.target.id,others);st.textContent="Comment posted.";a.disabled=true}catch(e){st.textContent=e.message;post.disabled=false}});
   bx.append(a,st);const r=document.createElement("div");r.className="row";r.append(post);bx.append(r);
  }
+ if(o.target&&!o.pts?.core){const p=document.createElement("p");p.style.fontSize="13px";p.textContent="You did not control the Core, so you cannot view or post comments on this base.";bx.append(p)}
  const r2=document.createElement("div");r2.className="row";r2.append(btn("Close",()=>W.remove(),true));bx.append(r2);
- document.body.append(W);if(o.target)bx.querySelector("textarea").focus();
+ document.body.append(W);bx.querySelector("textarea")?.focus();
 }
 async function end(gave){
  const B=battle;battle=null;tool="move";const win=!!B.pts?.money;
@@ -865,9 +867,8 @@ function pcards(box){box.textContent="";
   pt.textContent=`3 points to win · ${p.base?.b?.length??"?"} buildings${p.raided?" · already raided":""}`;
   info.append(n,e,pt);
   const go=btn("⚔ Attack",()=>{$("target").value=p.id;S.pick=p.id;sp.hidden=true;$("go").click()});go.disabled=!!p.raided;
-  const cl=document.createElement("div");cl.hidden=true;info.style.minWidth="0";
-  const cb=btn(`💬 Comments (${p.comments?.length||0})`,()=>{cl.hidden=!cl.hidden;if(!cl.hidden){clist(cl,p.comments);cfresh(p.id,cl)}});
-  info.append(cb,cl);c.append(info,go);box.append(c)})}
+  info.style.minWidth="0";
+  c.append(info,go);box.append(c)})}
 function searchPlayers(box){
  if(!token)return say("Log in first to find players.");
  const pool=players.filter(p=>!isMe(p));
