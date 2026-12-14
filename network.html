@@ -154,7 +154,7 @@ const API="https://farllapssoxgtsjwztua.supabase.co/rest/v1/rpc/",KEY="sb_publis
 async function rpc(fn,a){const r=await fetch(API+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(a)});const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.code=="23505"?"That is already taken or done.":j?.message||"Request failed");return j}
 let syncing=Promise.resolve();
 function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units});if(base){S.syncedSig=sigOf(base);keep0()}}catch(e){delta+=d;say(e.message)}})}
-async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await sync();const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig;
+async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await(synced?sync():syncing);const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig;
  if(!d.me.base)await sync(base0());
  else if(!synced){if(mine){if(!problem())await sync(base0());else say("Your latest base changes are not saved online yet. Wire every building to the Core to save them.")}
   else{S.base=fix(d.me.base);S.units=d.me.units||S.units;S.syncedSig=sigOf(S.base)}}
@@ -278,6 +278,7 @@ const bstat=(t,L)=>[["HP",hpAt(t,L)],...(BSTAT[t]?BSTAT[t](L):[])];
 function startUp(i){const b=S.base.b[i];if(!b||battle)return;const t=b.t,L=blv(b);
  if(t=="core"||L>=BMAX||upping(b))return;
  const cost=upCost(t,L);if(S.money<cost)return say("Not enough money to upgrade.");
+ if(token&&problem())return say("Wire every building to the Core first, so the upgrade can be saved online.");
  pay(-cost);b.up=Date.now()+upSecs(L)*1000;keep();draw();renderInfo(true);
  say(`Upgrading ${T[t][0]} to level ${L+1}: ${mmss(upSecs(L)*1000)}. It ${OFFTXT[t]||"does not work"} until it is done.`)}
 /* upgrades finish by themselves, even while you were away */
