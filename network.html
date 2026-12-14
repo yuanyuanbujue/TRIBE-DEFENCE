@@ -44,9 +44,16 @@ body.fs.bat #msg{bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
 #flash{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0}
 body.warn #flash{animation:flashred .9s ease-in-out infinite}
 @keyframes flashred{0%,100%{opacity:0}50%{opacity:1;background:rgba(255,0,0,.28);box-shadow:inset 0 0 90px 24px rgba(255,0,0,.75)}}
+
+#rmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#000a;padding:12px}
+#rmodal .box{width:min(420px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:14px;box-shadow:0 0 24px #3ddc8466}
+#rmodal h2{margin:0 0 8px;font:800 1.3rem ui-monospace,Menlo,Consolas,monospace;color:var(--hi)}
+#rmodal table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}#rmodal td{padding:4px 2px;border-bottom:1px solid var(--line)}#rmodal td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+#rmodal .tot td{border-bottom:0;color:var(--hi);font-size:15px}
+#rmodal textarea{width:100%;min-height:70px;margin-top:6px}#rmodal .row{margin:8px 0 0}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
-<div class="row"><input id="name" maxlength="20" placeholder="Nickname" aria-label="Nickname"><button id="join">Join online</button><b id="stat"></b></div>
+<div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
 <div class="row"><button id="bTab">My base</button><select id="target" aria-label="Attack target"></select><button id="go">Attack</button></div>
 <div class="row"><button id="sim">Simulate bot attack</button><button id="histBtn">Attack history</button></div><div id="hist"></div>
 <div class="row" id="tools"></div>
@@ -83,7 +90,13 @@ async function rpc(fn,a){const r=await fetch(API+fn,{method:"POST",headers:{apik
 let syncing=Promise.resolve();
 function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units})}catch(e){delta+=d;say(e.message)}})}
 async function load(){if(!token)return draw();try{await sync();const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;if(!d.me.base)await sync(S.base);else if(!localStorage.getItem("ns")){S.base=d.me.base;S.units=d.me.units||S.units}players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}draw()}
-$("join").onclick=async()=>{const n=$("name").value.trim();if(!token){if(n.length<2)return say("Pick a nickname of at least 2 letters.");try{token=await rpc("vr_join",{p_name:n});localStorage.setItem("vr_token",token);pay(0)}catch(e){return say(e.message)}}await load();say("You are online. Save your base so others can attack it.")};
+const creds=()=>{const n=$("name").value.trim(),p=$("pw").value;if(n.length<2)throw Error("Username must be at least 2 characters.");if(p.length<4)throw Error("Password must be at least 4 characters.");return{p_name:n,p_pass:p}};
+async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0}$("pw").value="";await load();say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);draw()}}
+const fresh0=fresh;
+$("join").onclick=async()=>{if(token){await load();return say("Refreshed.")}await enter("vg_login",true)};
+$("signup").onclick=()=>enter("vg_signup",false);
+$("logout").onclick=()=>{token=null;myId=null;players=[];delta=0;localStorage.removeItem("vr_token");localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};$("name").value="";$("pw").value="";say("Logged out.");draw()};
+[$("name"),$("pw")].forEach(e=>e.addEventListener("keydown",x=>{if(x.key=="Enter"&&!token)$("join").click()}));
 
 /* old grid saves become free positions */
 const fix=base=>{for(const b of base.b)if(b.x==null){b.x=b.c%6*70+35;b.y=Math.floor(b.c/6)*70+35;delete b.c}return base};
@@ -111,7 +124,7 @@ function btn(t,fn,on){const b=document.createElement("button");b.textContent=t;b
 function draw(){
  const B=battle,base=B?B.base:S.base,m=$("map");m.textContent="";document.body.classList.toggle("bat",!!B);document.body.classList.toggle("warn",!!B&&B.time<=60&&B.time>0);
  $("stat").textContent=`$${Math.floor(S.money)} / ${cap()} · laser ${S.units.laser} · shield ${S.units.shield}`;
- $("join").textContent=token?"Refresh":"Join online";$("name").disabled=!!token;
+ $("join").textContent=token?"Refresh":"Log in";$("name").disabled=!!token;$("pw").hidden=!!token;$("signup").hidden=!!token;$("logout").hidden=!token;
  fix(base);
  for(const [a,b] of base.l){const p=base.b[a],q=base.b[b];m.append(el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:"#2c9c63","stroke-width":4,"stroke-linecap":"round",opacity:.85}))}
  if(B)effects(m,base);
@@ -221,7 +234,7 @@ map.onpointerup=e=>{
 map.onpointercancel=()=>{if(!press)return;clearTimeout(press.timer);if(press.mode=="drag")Object.assign(S.base.b[press.i],press.from);press=null;sel=null;draw()};
 function tap(i){if(battle)place(i)}
 const problem=()=>!count("net")?"You need at least one Internet.":!connected(S.base)?"Every building must be wired back to the Core.":"";
-async function save(){const p=problem();if(p)return say(p);keep();if(!token)return say("Saved on this device. Join online to let others attack it.");await sync({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});say("Base saved online.")}
+async function save(){const p=problem();if(p)return say(p);keep();if(!token)return say("Saved on this device. Log in to let others attack it.");await sync({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});say("Base saved online.")}
 function code(v){
  if(!count("coder"))return say("Build a Virus Coder first.");
  if(S.units.laser+S.units.shield+queue.length>=vcap())return say("V-Banks are full. Build another one.");
@@ -272,17 +285,42 @@ function shots(){
 }
 /* damage per half-second hit: 1.5 each, plus 10% for every extra laser in the stack */
 const laserHit=k=>1.5*k*(1+.1*(k-1));
+
+function resultModal(o){
+ const old=$("rmodal");if(old)old.remove();
+ const W=document.createElement("div");W.id="rmodal";W.setAttribute("role","dialog");W.setAttribute("aria-modal","true");
+ const bx=document.createElement("div");bx.className="box";W.append(bx);
+ const h=document.createElement("h2");h.textContent=o.win?"Victory!":o.gaveUp?"You gave up":"Attack failed";bx.append(h);
+ const who=document.createElement("p");who.style.margin="0 0 4px";who.textContent=(o.sim?"Simulation vs ":"Attack on ")+o.name;bx.append(who);
+ const rows=[["core","Controlled the Core"],["money","Controlled all money buildings (Core, M-Bank, Generator)"],["all","Controlled every building"]];
+ const tb=document.createElement("table");let n=0;
+ for(const [k,l] of rows){const hit=!!o.pts?.[k];if(hit)n++;const tr=tb.insertRow();tr.insertCell().textContent=l;tr.insertCell().textContent=hit?"★ +1":"☆ 0"}
+ const t1=tb.insertRow();t1.className="tot";t1.insertCell().textContent="Attack points";t1.insertCell().textContent=n+" / 3";
+ const t2=tb.insertRow();t2.className="tot";t2.insertCell().textContent=o.practice?"Money earned (practice, no reward)":o.pts?.money?"Money stolen":"Money earned (needs the money point)";t2.insertCell().textContent="$"+(o.stolen||0);
+ bx.append(tb);
+ if(o.note){const p=document.createElement("p");p.textContent=o.note;p.style.fontSize="13px";bx.append(p)}
+ if(o.left){const p=document.createElement("p");p.style.cssText="font-size:12px;opacity:.75;margin:4px 0";p.textContent=`Viruses left: laser ${o.left.laser}, shield ${o.left.shield}`;bx.append(p)}
+ if(o.target){
+  const lab=document.createElement("b");lab.textContent="Leave a comment on "+o.name+"'s base";bx.append(lab);
+  const a=document.createElement("textarea");a.maxLength=800;a.placeholder="One comment, up to 100 words";a.setAttribute("aria-label","Comment");
+  const st=document.createElement("p");st.style.cssText="margin:4px 0;font-size:13px;min-height:1.2em;color:var(--hi)";
+  const post=btn("Post comment",async()=>{if(!a.value.trim())return st.textContent="Write something first.";post.disabled=true;try{await rpc("vg_comment",{p_token:token,p_target:o.target.id,p_body:a.value});st.textContent="Comment posted.";a.disabled=true}catch(e){st.textContent=e.message;post.disabled=false}});
+  bx.append(a,st);const r=document.createElement("div");r.className="row";r.append(post);bx.append(r);
+ }
+ const r2=document.createElement("div");r2.className="row";r2.append(btn("Close",()=>W.remove(),true));bx.append(r2);
+ document.body.append(W);if(o.target)bx.querySelector("textarea").focus();
+}
 async function end(gave){
  const B=battle;battle=null;tool="move";const win=!!B.pts?.money;
  if(B.replay){draw();return say("Replay over: "+score(B)+(B.replay.gaveUp?" The attacker gave up.":""))}
- if(B.sim){draw();return say("Simulation over: "+score(B))}
+ if(B.sim){draw();say("Simulation over: "+score(B));return resultModal({win,sim:true,name:B.p.name,pts:B.pts,practice:true,left:{laser:B.u.laser,shield:B.u.shield}})}
  const live=token&&B.p.id!="bot",rec={base:{b:B.p.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:B.p.base.l},log:B.log,ticks:B.tick|0,points:Object.keys(B.pts||{}).length,gaveUp:!!gave&&!win,u0:B.u0,left:{laser:B.u.laser,shield:B.u.shield}};
  const attach=()=>rpc("vg_replay",{p_token:token,p_victim:B.p.id,p_replay:rec}).catch(()=>{});
  if(live&&!win)await rpc("vg_fail",{p_token:token,p_victim:B.p.id}).then(attach).catch(()=>{});let t=`Attack over: ${score(B)}. `,stolen=0;
  if(B.p.id!="bot"){await sync();if(win)try{const a=await rpc("vg_raid",{p_token:token,p_victim:B.p.id,p_version:B.p.version});t+=`You stole $${a}.`;stolen=a;await attach()}catch(e){t+=e.message}await load()}
  (S.myAttacks=S.myAttacks||[]).unshift({t:Date.now(),name:B.p.name,won:win,amount:stolen,points:rec.points,gaveUp:rec.gaveUp,left:rec.left,replay:rec});S.myAttacks.length=Math.min(S.myAttacks.length,20);
  keep();draw();say(t);
- if(B.p.id!="bot"){commentBox(B.p)}
+ resultModal({win,gaveUp:!!gave&&!win,name:B.p.name,pts:B.pts,stolen,practice:B.p.id=="bot",left:rec.left,note:t.includes("You stole")?"":t.replace(/^Attack over:[^.]*\.\s*/,""),target:B.p.id!="bot"&&token?B.p:null});
 }
 function damage(i,amount){
  const B=battle,n=B.n[i],type=B.base.b[i].t,a=Math.min(n.sh,amount);n.sh-=a;n.hp-=amount-a;
@@ -411,7 +449,7 @@ function watch(rec){
 }
 $("histBtn").onclick=async()=>{
  const box=$("hist");if(box.childNodes.length){box.replaceChildren();return}
- if(!token)return say("Join online to see who attacked you.");
+ if(!token)return say("Log in to see who attacked you.");
  try{const list=await rpc("vg_history",{p_token:token});
   const rows=list.map(a=>{const e=document.createElement("p");e.textContent=`${new Date(a.created_at).toLocaleString()}: ${a.name} ${a.won?`raided you and took $${a.amount}`:a.replay?.gaveUp?"gave up attacking":"attacked and failed"}.`;if(a.replay?.points!=null)e.append(` (${a.replay.points} of 3 points)`);if(a.replay?.left)e.append(` Viruses left: laser ${a.replay.left.laser}, shield ${a.replay.left.shield}.`);if(a.replay)e.append(" ",btn("Watch",()=>watch(a.replay)));return e});
   if(!rows.length){const e=document.createElement("p");e.textContent="Nobody has attacked your base yet.";rows.push(e)}
@@ -473,7 +511,7 @@ function pcards(box){box.textContent="";
   const go=btn("⚔ Attack",()=>{$("target").value=p.id;S.pick=p.id;sp.hidden=true;$("go").click()});go.disabled=!!p.raided;
   c.append(info,go);box.append(c)})}
 function searchPlayers(box){
- if(!token)return say("Join online first to find players.");
+ if(!token)return say("Log in first to find players.");
  const pool=players.filter(p=>!isMe(p));
  if(!pool.length)return say("No other players yet.");
  if(S.money<SEARCH_COST)return say("Not enough money to search.");
@@ -496,7 +534,7 @@ $("bSearch").onclick=openSearch;
 let htab=0;
 const when=t=>new Date(t).toLocaleString();
 async function incoming(box){box.textContent="Loading…";
- if(!token){box.textContent="Join online (Search menu) to see who attacked you.";return}
+ if(!token){box.textContent="Log in to see who attacked you.";return}
  try{const list=await rpc("vg_history",{p_token:token});box.textContent="";
   if(!list.length){box.textContent="Nobody has attacked your base yet.";return}
   for(const a of list){const e=document.createElement("p");
