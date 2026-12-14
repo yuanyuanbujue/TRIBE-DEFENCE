@@ -67,6 +67,10 @@ body.fs #wrap{height:100dvh}
 input,textarea{font-size:16px}
 @media(max-width:600px){#money{font-size:13px;padding:4px 9px}#acct{font-size:12px}button{min-height:38px}.card{padding:6px 4px}#auth .box{padding:16px}}
 #loading{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:#030806ee;color:var(--hi);font:800 1.2rem ui-monospace,Menlo,Consolas,monospace}#loading[hidden]{display:none}
+#vpanel{padding:0 10px 10px;max-height:60vh;overflow:auto;max-width:640px;margin:auto}#vpanel[hidden]{display:none}
+#vpanel progress{width:100%;height:14px;accent-color:var(--hi)}#vpanel progress[hidden]{display:none}
+#vpanel p{margin:4px 0;font-weight:700}#vpanel .vg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+@media(max-width:420px){#bbar{gap:4px;padding-left:4px;padding-right:4px}#bbar>button{padding:8px 6px;font-size:13px}}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -79,7 +83,7 @@ input,textarea{font-size:16px}
 <div id="notes"></div><div id="cbox"></div>
 </main>
 <div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="flash"></div>
-<div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button></div><div id="bpanel" hidden></div></div>
+<div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button><button id="bVirus" aria-expanded="false">🦠 Virus</button></div><div id="vpanel" hidden></div><div id="bpanel" hidden></div></div>
 <div id="auth"><div class="box"><h1>Network Siege</h1><p>Create an account to play, or log in to continue. Your progress is saved to your account. No email needed.</p>
 <input id="aname" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username">
 <input id="apw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password">
@@ -169,7 +173,7 @@ function draw(){
  const B=battle,base=B?B.base:S.base,m=$("map");m.textContent="";document.body.classList.toggle("bat",!!B);document.body.classList.toggle("warn",!!B&&B.time<=60&&B.time>0);
  $("stat").textContent=`$${Math.floor(S.money)} / ${cap()} · laser ${S.units.laser} · shield ${S.units.shield}`;
  $("join").textContent=token?"Refresh":"Log in";$("name").disabled=!!token;$("pw").hidden=!!token;$("signup").hidden=!!token;$("logout").hidden=!token;$("acct").textContent=token?"👤 "+($("name").value||"Account")+" · Log out":"🔑 Log in";
- fix(base);if(!cam.init||cam.bat!=!!B){cam.bat=!!B;recenter(base)}applyCam();$("money").textContent="💰 $"+Math.floor(S.money)+" / "+cap();
+ fix(base);if(!cam.init||cam.bat!=!!B){cam.bat=!!B;recenter(base)}applyCam();$("money").textContent="💰 $"+Math.floor(S.money)+" / "+cap();vfill();
  for(const [a,b] of base.l){const p=base.b[a],q=base.b[b];m.append(el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:"#2c9c63","stroke-width":4,"stroke-linecap":"round",opacity:.85}))}
  if(B)effects(m,base);
  base.b.forEach((b,i)=>{const d=T[b.t],n=B&&B.n[i],g=el("g",{tabindex:0,transform:`translate(${b.x} ${b.y})${b.pop!=null?` scale(${Math.max(.01,b.pop)})`:""}`,"aria-label":d[0]});
@@ -320,11 +324,18 @@ map.onpointercancel=()=>{if(!press)return;clearTimeout(press.timer);if(press.mod
 function tap(i){if(battle)place(i)}
 const problem=()=>!count("net")?"You need at least one Internet.":!connected(S.base)?"Every building must be wired back to the Core.":"";
 async function save(){const p=problem();if(p)return say(p+" Progress was not saved.");keep();if(!token)return say("Saved on this device. Log in to let others attack it.");await sync({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y})),l:S.base.l});say("Base saved online.")}
+/* coding queue: saved per account with finish times, so it carries on while the game is closed */
+let qid=null;
+function qload(){if(token&&!synced)return false;const id="vq_"+(token?myId:"guest");if(id!==qid){qid=id;queue=[];try{queue=JSON.parse(localStorage.getItem(id))||[]}catch(e){}}return true}
+function qsave(){try{localStorage.setItem(qid,JSON.stringify(queue))}catch(e){}}
+function qrun(){if(!qload())return;let n=0,v;while(queue[0]&&queue[0].end<=Date.now()){v=queue.shift().v;S.units[v]++;n++}
+ if(n){qsave();keep();sync();say(n>1?n+" viruses stored.":v+" virus stored.");draw()}}
 function code(v){
+ if(!qload())return say("Still connecting. Try again in a moment.");
  if(!count("coder"))return say("Build a Virus Coder first.");
  if(S.units.laser+S.units.shield+queue.length>=vcap())return say("V-Banks are full. Build another one.");
  if(S.money<V[v][0])return say("Not enough money.");
- pay(-V[v][0]);queue.push({v,left:V[v][1]});keep();draw();say("Coding "+v+"…");
+ pay(-V[v][0]);queue.push({v,end:Math.max(Date.now(),queue.at(-1)?.end||0)+V[v][1]*1000});qsave();keep();draw();say("Coding "+v+"…");
 }
 
 $("go").onclick=async()=>{
@@ -386,10 +397,12 @@ function resultModal(o){
  if(o.note){const p=document.createElement("p");p.textContent=o.note;p.style.fontSize="13px";bx.append(p)}
  if(o.left){const p=document.createElement("p");p.style.cssText="font-size:12px;opacity:.75;margin:4px 0";p.textContent=`Viruses left: laser ${o.left.laser}, shield ${o.left.shield}`;bx.append(p)}
  if(o.target){
+  const others=document.createElement("div");clist(others,o.target.comments);cfresh(o.target.id,others);
+  const head=document.createElement("b");head.textContent="Comments on "+o.name+"'s base";bx.append(head,others);
   const lab=document.createElement("b");lab.textContent="Leave a comment on "+o.name+"'s base";bx.append(lab);
   const a=document.createElement("textarea");a.maxLength=800;a.placeholder="One comment, up to 100 words";a.setAttribute("aria-label","Comment");
   const st=document.createElement("p");st.style.cssText="margin:4px 0;font-size:13px;min-height:1.2em;color:var(--hi)";
-  const post=btn("Post comment",async()=>{if(!a.value.trim())return st.textContent="Write something first.";post.disabled=true;try{await rpc("vg_comment",{p_token:token,p_target:o.target.id,p_body:a.value});st.textContent="Comment posted.";a.disabled=true}catch(e){st.textContent=e.message;post.disabled=false}});
+  const post=btn("Post comment",async()=>{if(!a.value.trim())return st.textContent="Write something first.";post.disabled=true;try{await rpc("vg_comment",{p_token:token,p_target:o.target.id,p_body:a.value});cfresh(o.target.id,others);st.textContent="Comment posted.";a.disabled=true}catch(e){st.textContent=e.message;post.disabled=false}});
   bx.append(a,st);const r=document.createElement("div");r.className="row";r.append(post);bx.append(r);
  }
  const r2=document.createElement("div");r2.className="row";r2.append(btn("Close",()=>W.remove(),true));bx.append(r2);
@@ -516,7 +529,8 @@ function frame(){
    if(B.replay&&battle===B&&B.tick>=B.replay.ticks)end()}
   return}
  S.base.b.forEach(b=>{if(b.t=="gen")b.s=Math.min(100,(b.s||0)+.5)});
- if(queue[0]&&(queue[0].left-=.5)<=0){const v=queue.shift().v;S.units[v]++;say(v+" virus stored.");keep();sync()}
+ qrun();
+ vfill();
  if(tick%4==0&&!press){keep();draw()}
 }
 (function loop(){try{frame()}catch(e){console.error(e)}setTimeout(loop,battle?500/(battle.speed||1):500)})();
@@ -584,6 +598,11 @@ function openBuild(force){const p=$("bpanel");if(force!==true&&!p.hidden){p.hidd
  h.onpointerup=done;h.onpointercancel=done;
  h.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();openBuild()}}}
 const sp=$("spanel"),SEARCH_COST=25,simRow=$("sim").parentElement,nameRow=$("name").parentElement;let found=[];
+/* everyone's comments on one player's base */
+function clist(box,list){box.textContent="";box.style.cssText="max-height:140px;overflow:auto;font-size:13px;overflow-wrap:anywhere;margin:6px 0";
+ if(!list?.length){box.textContent="No comments on this base yet.";return}
+ for(const c of list){const e=document.createElement("div");e.style.margin="3px 0";e.textContent=c.by+": "+c.body;box.append(e)}}
+async function cfresh(id,box){try{const d=await rpc("vg_state",{p_token:token}),p=d.players.find(x=>x.id==id);if(!p)return;const old=players.find(x=>x.id==id);if(old)old.comments=p.comments;clist(box,p.comments)}catch(e){}}
 const isMe=p=>p.id==myId||(token&&p.name==$("name").value);
 function pcards(box){box.textContent="";
  const list=found.map(id=>players.find(p=>p.id==id)).filter(Boolean);
@@ -594,7 +613,9 @@ function pcards(box){box.textContent="";
   pt.textContent=`3 points to win · ${p.base?.b?.length??"?"} buildings${p.raided?" · already raided":""}`;
   info.append(n,e,pt);
   const go=btn("⚔ Attack",()=>{$("target").value=p.id;S.pick=p.id;sp.hidden=true;$("go").click()});go.disabled=!!p.raided;
-  c.append(info,go);box.append(c)})}
+  const cl=document.createElement("div");cl.hidden=true;info.style.minWidth="0";
+  const cb=btn(`💬 Comments (${p.comments?.length||0})`,()=>{cl.hidden=!cl.hidden;if(!cl.hidden){clist(cl,p.comments);cfresh(p.id,cl)}});
+  info.append(cb,cl);c.append(info,go);box.append(c)})}
 function searchPlayers(box){
  if(!token)return say("Log in first to find players.");
  const pool=players.filter(p=>!isMe(p));
@@ -616,6 +637,30 @@ function buildSearch(){
  sec("Online",nameRow)}
 function openSearch(){if(!sp.hidden){sp.hidden=true;return}$("bpanel").hidden=true;$("hpanel").hidden=true;buildSearch();sp.hidden=false;if(token)load().then(()=>{if(!sp.hidden)buildSearch()}).catch(()=>{})}
 $("bSearch").onclick=openSearch;
+/* virus menu: built once, then only the text is updated, so taps are not lost during redraws */
+let vui=null;
+function vbuild(){const p=$("vpanel"),line=()=>p.appendChild(document.createElement("p"));
+ const money=line(),store=line(),coding=line(),bar=p.appendChild(document.createElement("progress")),note=line(),grid=document.createElement("div");grid.className="vg";p.append(grid);
+ const cards=Object.keys(V).map(v=>{const b=document.createElement("button");b.className="card";b.onclick=()=>{code(v);vfill();note.textContent=$("msg").textContent};
+  const add=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;b.append(e);return e};
+  add("b").textContent=(v=="laser"?"🔴 ":"🛡️ ")+v[0].toUpperCase()+v.slice(1)+" virus";
+  add("span","price").textContent=`Cost $${V[v][0]}`;const own=add("small");
+  add("small").textContent=`${V[v][1]}s to code`;
+  add("small","desc").textContent=v=="laser"?"Attacks a wired building. Stacks for more damage.":"Shields its own building.";
+  grid.append(b);return{v,b,own}});
+ bar.max=1;bar.setAttribute("aria-label","Virus coding progress");vui={money,store,coding,bar,note,cards}}
+function vfill(){if($("vpanel").hidden)return;const u=vui,have=S.units.laser+S.units.shield,max=vcap();
+ const q=queue[0],ms=q?Math.max(0,q.end-Date.now()):0,left=Math.ceil(ms/1000),done=q?Math.max(0,Math.min(1,1-ms/(V[q.v][1]*1000))):0;
+ u.money.textContent=`💰 Money: $${Math.floor(S.money)} / $${cap()}`;
+ u.store.textContent=`🦠 Viruses: ${have} / ${max} max`+(queue.length?` (+${queue.length} coding)`:"");
+ u.coding.textContent=!count("coder")?"Build a Coder to make viruses.":!max?"Build a V-Bank to store viruses.":have+queue.length>=max?"Storage full. Build another V-Bank.":queue.length?`Coding ${queue[0].v}: ${Math.round(done*100)}% · ${left}s left`+(queue.length>1?` (all done in ${Math.max(0,Math.ceil((queue.at(-1).end-Date.now())/1000))}s)`:""):"Tap a virus to code it.";
+ u.bar.hidden=!queue.length;u.bar.value=done;
+ u.cards.forEach(({v,b,own})=>{own.textContent=`You have: ${S.units[v]}`;b.classList.toggle("poor",S.money<V[v][0])})}
+function vshow(on){if(on){if(!vui)vbuild();vui.note.textContent="";$("bpanel").hidden=true;$("spanel").hidden=true;$("hpanel").hidden=true}
+ $("vpanel").hidden=!on;$("bVirus").setAttribute("aria-expanded",on);$("bVirus").classList.toggle("on",on);vfill()}
+setInterval(vfill,100);
+$("bVirus").onclick=()=>vshow($("vpanel").hidden);
+["bSearch","bHist","bhandle"].forEach(i=>["pointerdown","click","keydown"].forEach(e=>$(i).addEventListener(e,()=>vshow(false))));
 let htab=0;
 const when=t=>new Date(t).toLocaleString();
 async function incoming(box){box.textContent="Loading…";
