@@ -274,7 +274,16 @@ function wireUp(i,j){
  keep();
 }
 let infoUI=null,upBtn=null;
-function upLabel(){const u=upBtn;if(!u||$("menu").hidden)return;const b=S.base.b[u.i];if(!b)return;const L=blv(b),busy=upping(b),max=L>=BMAX,cost=upCost(b.t,L),
+/* Core's quick upgrade: start every building that can be upgraded, cheapest first, as far as the money goes */
+function upPlan(){const list=S.base.b.map((b,i)=>({b,i})).filter(o=>o.b.t!="core"&&!upping(o.b)&&blv(o.b)<BMAX).map(o=>({i:o.i,c:upCost(o.b.t,blv(o.b))})).sort((a,z)=>a.c-z.c);
+ let left=S.money,cost=0;const pick=[];for(const o of list)if(o.c<=left){left-=o.c;cost+=o.c;pick.push(o.i)}
+ return{pick,cost,all:list.length}}
+function upAll(){if(battle)return;if(token&&problem())return say("Wire every building to the Core first, so the upgrades can be saved online.");
+ const q=upPlan();if(!q.pick.length)return say(q.all?"Not enough money to upgrade.":"Nothing to upgrade right now.");
+ if(!confirm(`Upgrade ${q.pick.length} of ${q.all} buildings for $${q.cost}? They will not work until each one is done.`))return;
+ for(const i of q.pick)startUp(i);say(`Upgrading ${q.pick.length} buildings for $${q.cost}.`+(q.pick.length<q.all?` Not enough money for the other ${q.all-q.pick.length}.`:""))}
+function allLabel(el){const q=upPlan(),t=!q.all?"Nothing to upgrade":!q.pick.length?"⬆ Upgrade all (need money)":`⬆ Upgrade all (${q.pick.length}) $${q.cost}`;if(el.textContent!=t)el.textContent=t;el.disabled=!q.pick.length}
+function upLabel(){const u=upBtn;if(!u||$("menu").hidden)return;if(u.all)return allLabel(u.el);const b=S.base.b[u.i];if(!b)return;const L=blv(b),busy=upping(b),max=L>=BMAX,cost=upCost(b.t,L),
  t=busy?`⏳ Upgrading ${mmss(b.up-Date.now())}`:max?"Max level":`⬆ Upgrade $${cost} · ${mmss(upSecs(L)*1000)}`;
  if(u.el.textContent!=t)u.el.textContent=t;u.el.disabled=busy||max||S.money<cost}
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
@@ -329,6 +338,7 @@ function menu(i){
   for(const c of l){const e=document.createElement("div");e.textContent=c.by+": "+c.body;e.style.margin="3px 0";info.append(e)}});
  box.replaceChildren(btn("Info",()=>{infoUI={i,info,sig:"",timer:null};renderInfo(true)})," ",sell,...(b.t=="core"?[" ",cmt]:[]),...(b.t=="coder"?[" ",btn("Viruses",()=>{close();draw();vshow(true)})]:[]),...(b.t=="upg"?[" ",btn("Upgrades",()=>{close();draw();vshow(true)})]:[]),info);
  upBtn=null;if(b.t!="core"){const el=btn("",()=>{startUp(i);upLabel()});el.style.cssText="display:block;width:100%;margin-bottom:6px;font-weight:700";upBtn={i,el};box.prepend(el)}
+ if(b.t=="core"){const el=btn("",()=>{upAll();upLabel()});el.style.cssText="display:block;width:100%;margin-bottom:6px;font-weight:700";upBtn={all:true,el};box.prepend(el)}
  box.hidden=false;upLabel();
  const v=viewSize(),sx=(b.x-cam.x)/v.w*100,sy=(b.y-cam.y)/v.h*100;box.style.left=Math.min(84,Math.max(16,sx))+"%";box.style.top=Math.max(2,sy<60?sy+36/v.h*100:sy-110/v.h*100)+"%";box.hidden=false;
 }
