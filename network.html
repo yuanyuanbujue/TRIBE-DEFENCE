@@ -472,11 +472,18 @@ map.onpointermove=e=>{
  if(press.mode=="wire"||!press.from)return;const p=point(e),dx=p.x-press.p.x,dy=p.y-press.p.y;
  if(press.mode=="tap"&&Math.hypot(dx,dy)<8)return;
  clearTimeout(press.timer);press.mode="drag";close();
- restoreBase(press.snap);const b=S.base.b[press.i];let nx=press.from.x+dx,ny=press.from.y+dy;
-  /* wires are a leash, not a pull: the held building stops at the longest wire length from each building it is wired to, and nothing else moves */
-  for(let k=0;k<4;k++)for(const j of links(press.i,S.base)){const o=press.snap[j],ex=nx-o.x,ey=ny-o.y,dd=Math.hypot(ex,ey);if(dd>MAXLEN){nx=o.x+ex/dd*MAXLEN;ny=o.y+ey/dd*MAXLEN}}
-  b.x=Math.round(nx);b.y=Math.round(ny);
-  {const fx=new Set();S.base.b.forEach((q,k)=>{if(k!=press.i)fx.add(k)});resolve(-1,fx)} /* every other building stays exactly where it is */
+ restoreBase(press.snap);const h=press.i,b=S.base.b[h];
+  /* the held building follows your finger; anything wired to it that would be stretched too far is pulled along (the Core stays put) */
+  b.x=Math.round(press.from.x+dx);b.y=Math.round(press.from.y+dy);
+  {const B=S.base.b,Ls=S.base.l,hold=k=>k===h||k===0;
+   for(const [x,y] of Ls){if(x!==h&&y!==h)continue;const o=x===h?y:x;if(o!==0)continue;const C=B[0],ex=b.x-C.x,ey=b.y-C.y,dd=Math.hypot(ex,ey);if(dd>MAXLEN){b.x=Math.round(C.x+ex/dd*MAXLEN);b.y=Math.round(C.y+ey/dd*MAXLEN)}}
+   for(let pass=0;pass<14;pass++){let any=false;
+    for(const [x,y] of Ls){const A=B[x],C=B[y],ddx=C.x-A.x,ddy=C.y-A.y,d=Math.hypot(ddx,ddy);if(d<=MAXLEN)continue;
+     const fa=hold(x),fc=hold(y);if(fa&&fc)continue;any=true;const ux=ddx/d,uy=ddy/d,ex=d-MAXLEN;
+     if(fa){C.x-=ux*ex;C.y-=uy*ex}else if(fc){A.x+=ux*ex;A.y+=uy*ex}else{A.x+=ux*ex/2;A.y+=uy*ex/2;C.x-=ux*ex/2;C.y-=uy*ex/2}}
+    if(!any)break}
+   const fx=new Set();B.forEach((q,k)=>{if(k===h)return;if(k===0||(Math.abs(q.x-press.snap[k].x)<.5&&Math.abs(q.y-press.snap[k].y)<.5))fx.add(k)});
+   resolve(h,fx)} /* buildings that were pulled can be nudged apart; everything that did not move stays exactly where it was */
   sel=press.i;drawSoon();
 };
 map.onpointerup=e=>{
