@@ -126,7 +126,7 @@ const $=i=>document.getElementById(i);
 /* one battle step lasts 0.5s at 1x, 0.25s at 2x, 0.125s at 4x, so animations match */
 const DUR=()=>(0.5/(battle?.speed||1))+"s";
 /* type: [name, joints, cost, limit, hp, colour] */
-const T={core:["Core",6,0,1,200,"#e0a82e"],net:["netConnection",1,50,4,100,"#2f9bff"],coder:["Compiler",3,150,1,100,"#a874ff"],vbank:["Program Library",3,80,5,100,"#2ec4b6"],mbank:["Database",4,100,9,100,"#3ddc84"],gen:["Server Farm",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Turret",4,200,9,150,"#93a7ba"],bug:["A.I. Beetle",5,220,2,150,"#22d3ee"],cannon:["Black ICE",5,300,4,150,"#ff7a45"],door:["Code Gate",3,180,3,150,"#d4a24c"],upg:["Evolver",3,250,1,100,"#f472b6"],detector:["Scanner",4,160,6,120,"#4ade80"],guard:["Guardian",5,250,6,150,"#38bdf8"],mut:["Mutator",3,600,1,120,"#d946ef"]};
+const T={core:["Core",6,0,1,200,"#e0a82e"],net:["netConnection",1,50,4,100,"#2f9bff"],coder:["Compiler",3,150,1,100,"#a874ff"],vbank:["Program Library",3,80,5,100,"#2ec4b6"],mbank:["Database",4,100,9,100,"#3ddc84"],gen:["Server Farm",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Turret",4,200,9,150,"#93a7ba"],bug:["A.I. Beetle",5,220,2,150,"#22d3ee"],cannon:["Black ICE",5,300,4,150,"#ff7a45"],door:["Code Gate",3,180,3,150,"#d4a24c"],upg:["Evolver",3,250,1,100,"#f472b6"],detector:["Scanner",4,160,6,120,"#4ade80"],guard:["Guardian",5,250,6,150,"#38bdf8"],mut:["Mutator",3,600,1,120,"#d946ef"],hawk:["A.I. Hawk",4,800,1,150,"#f59e0b"]};
 const GUARD={hp:100,regen:10}; /* Guardian: every building wired to a working Guardian gets ONE shield (never stacks) */
 /* virus slots: Internet keeps 1 wire but holds 3 viruses; other buildings use their wire count */
 const SLOTS=t=>t=="net"?3:T[t][1];
@@ -135,7 +135,7 @@ const V={laser:[15,4,2000],shield:[10,3,500],gun:[25,5,700],decrypter:[40,8,1000
    a Scanner within 3 wires multiplies that cost by its sensitivity, and an Access on a Code Gate takes longer to install */
 const STEALTH={max:3600,nat:20,range:3,access:L=>Math.max(42,162-6*(L-1)),wraith:L=>Math.max(35,135-5*(L-1)),sens:[120,130,140,150,160,180,200,220,240,260,280,300,320,340,360,380,400,430,460,490,520],gate:L=>4.4+.5*(L-1)},
 sensOf=L=>STEALTH.sens[Math.min(STEALTH.sens.length,Math.max(1,L))-1];
-const BOMB_DMG=120,PROT_HP=300,PROT_REGEN=.05,BLASTER={dmg:45,every:4,fly:.8,stun:2.5},SHOCK={every:6,stun:3},KRAKEN={dmg:2},vsize=v=>({bomb:5,protector:5,blaster:3,shocker:5,kraken:4})[v]||1,nm=v=>({laser:"Beam Cannon",shield:"ICE Wall",gun:"Shuriken",decrypter:"Battering Ram",spread:"Worms",bomb:"Maniac",protector:"Protector",blaster:"Blaster",shocker:"Shocker",kraken:"Kraken",access:"Access",wraith:"Wraith"}[v]||v),filled=n=>n.v.length,qsize=()=>queue.reduce((t,x)=>t+vsize(x.v),0); /* V-Bank spaces: Maniac 5, Protector 5, Shocker 5, Blaster 3, the rest 1. Every virus takes 1 slot on a building. */ /* cost, build seconds, placement ms */
+const BOMB_DMG=120,PROT_HP=300,PROT_REGEN=.05,BLASTER={dmg:45,every:4,fly:.8,stun:2.5},SHOCK={every:6,stun:3},shockStun=l=>1+2*(Math.min(Math.max(l,1),25)-1)/24, /* 1s at level 1, 3s at level 25, even steps */KRAKEN={dmg:2},vsize=v=>({bomb:5,protector:5,blaster:3,shocker:5,kraken:4})[v]||1,nm=v=>({laser:"Beam Cannon",shield:"ICE Wall",gun:"Shuriken",decrypter:"Battering Ram",spread:"Worms",bomb:"Maniac",protector:"Protector",blaster:"Blaster",shocker:"Shocker",kraken:"Kraken",access:"Access",wraith:"Wraith"}[v]||v),filled=n=>n.v.length,qsize=()=>queue.reduce((t,x)=>t+vsize(x.v),0); /* V-Bank spaces: Maniac 5, Protector 5, Shocker 5, Blaster 3, the rest 1. Every virus takes 1 slot on a building. */ /* cost, build seconds, placement ms */
 /* Charge Cannon: charges this many seconds, then one big shot. Password Door: locked doors take only (1-DOOR_RES) of laser and gun damage. Decrypter: charges, then breaks one wired door's lock. */
 const CANNON={charge:5,dmg:60},DOOR_RES=.8,DEC_TIME=5;
 const fixU=u=>{u.gun=u.gun||0;u.decrypter=u.decrypter||0;u.spread=u.spread||0;u.bomb=u.bomb||0;u.access=u.access||0;u.wraith=u.wraith||0;u.protector=u.protector||0;u.blaster=u.blaster||0;u.shocker=u.shocker||0;u.kraken=u.kraken||0;u.crypto=u.crypto||0;u.lv=u.lv||{};return u},total=u=>Object.keys(V).reduce((t,v)=>t+(u[v]||0)*vsize(v),0);
@@ -145,17 +145,18 @@ const VMAX=15; /* viruses level up to 15 */
 /* ---------- building levels: 10 levels each (the Core cannot be upgraded yet). An upgrade takes 60s, then 120s, and so on up to 9 minutes, and the building does not work until it is done. ---------- */
 const BMAX=10,CORE_COST=15000,CORE_SECS=7200,upSecs=(L,t)=>t=="core"?CORE_SECS:L>=10?120*L:60*L,upCost=(t,L)=>t=="core"?CORE_COST:Math.round(T[t][2]*.6*L*(L>=10?2.5:1)),F=(L,k)=>1+k*(L-1);
 /* Mutator traits: a tower can carry one trait. "Extra Ports" adds 1, 2 or 3 wires (common, rare, epic). */
+const dmM=b=>b&&b.tr&&b.tr.k=="dmg"?1+.075*b.tr.l:1,hpM=b=>b&&b.tr&&b.tr.k=="hp"?1+.12*b.tr.l:1;
 const jt=b=>T[b.t][1]+(b.tr&&b.tr.k=="ports"?b.tr.l:0);
-const TRAITS={ports:{tier:["Port Splice","Port Splice II","Port Splice III"]}},RAR=["Common","Rare","Epic"],RCOL=["#9ca3af","#60a5fa","#f0abfc"];
-const mutOdds=L=>{const e=2+2.3*(L-1),r=18+2.7*(L-1);return[100-e-r,r,e]},mutCost=L=>Math.round(500*(1-.07*(L-1))),trName=t=>TRAITS[t.k].tier[t.l-1]+" (+"+t.l+" wire"+(t.l>1?"s":"")+")";
+const TRAITS={ports:{tier:["Port Splice","Port Splice II","Port Splice III"],txt:l=>"+"+l+" wire"+(l>1?"s":"")},dmg:{tier:["Overclock","Overclock II","Overclock III"],txt:l=>"+"+(7.5*l)+"% damage"},hp:{tier:["Hardened","Hardened II","Hardened III"],txt:l=>"+"+(12*l)+"% HP"}},RAR=["Common","Rare","Epic"],RCOL=["#9ca3af","#60a5fa","#f0abfc"];
+const mutOdds=L=>{const e=2+2.3*(L-1),r=18+2.7*(L-1);return[100-e-r,r,e]},mutCost=L=>Math.round(500*(1-.07*(L-1))),trName=t=>TRAITS[t.k].tier[t.l-1]+" ("+TRAITS[t.k].txt(t.l)+")";
 const mutLv=()=>{const m=S.base.b.find(b=>b.t=="mut"&&!upping(b));return m?blv(m):0};
-function mutRoll(L){const [,r,e]=mutOdds(L),x=Math.random()*100;return x<e?3:x<e+r?2:1}
+function mutRoll(L){const [,r,e]=mutOdds(L),x=Math.random()*100,l=x<e?3:x<e+r?2:1,ks=["ports","dmg","hp"];return{k:ks[Math.floor(Math.random()*3)],l}}
 const blv=b=>b.lv||1,upping=b=>b.up>Date.now(),hpAt=(t,L)=>Math.round(T[t][4]*F(L,.25)),DOORRES=[.8,.83,.85,.87,.89,.9,.91,.92,.93,.94,.945,.95,.955,.96,.962,.964,.966,.968,.97,.97];
-/* Core stars: Core level 1 = 0 stars, level 2 = 1 star. A 1-star Core unlocks building levels 11-20. A Compiler at level 11+ unlocks virus levels 16-25. */
-const coreLv=base=>blv(base.b.find(b=>b.t=="core")||{}),stars=base=>coreLv(base)-1,bmaxOf=(b,base=S.base)=>b.t=="core"?2:b.t=="mut"?11:stars(base)>=1?20:BMAX, /* the Mutator has 10 upgrades (level 11) */
-locked=k=>k=="mut"&&stars(S.base)<1?"The Mutator needs a 1-star Core.":"",
-vmax=()=>blv(S.base.b.find(b=>b.t=="coder"&&!upping(b))||{})>=11?25:VMAX,
-coreNeeds=()=>{const miss=Object.keys(T).filter(t=>t!="core"&&t!="mut"&&!S.base.b.some(b=>b.t==t&&!upping(b)&&blv(b)>=10)).map(t=>T[t][0]);return miss.length?"Core upgrade needs one of every building at level 10. Missing: "+miss.join(", ")+".":""};
+/* Core stars: Core level 1 = 0 stars, level 2 = 1 star. A 1-star Core unlocks building levels 11-20. An Evolver at level 11+ unlocks virus levels 16-25. */
+const coreLv=base=>blv(base.b.find(b=>b.t=="core")||{}),stars=base=>coreLv(base)-1,bmaxOf=(b,base=S.base)=>b.t=="core"?2:b.t=="mut"?11:b.t=="hawk"?10:stars(base)>=1?20:BMAX, /* the Mutator has 10 upgrades (level 11) */
+locked=k=>(k=="mut"||k=="hawk")&&stars(S.base)<1?"The "+T[k][0]+" needs a 1-star Core.":"",
+vmax=()=>blv(S.base.b.find(b=>b.t=="upg"&&!upping(b)&&blv(b)>=11)||{})>=11?25:VMAX,
+coreNeeds=()=>{const miss=Object.keys(T).filter(t=>t!="core"&&t!="mut"&&t!="hawk"&&!S.base.b.some(b=>b.t==t&&!upping(b)&&blv(b)>=10)).map(t=>T[t][0]);return miss.length?"Core upgrade needs one of every building at level 10. Missing: "+miss.join(", ")+".":""};
 const upOff=L=>Math.min(.75,L<=3?.2*(L-1):.4+.05*(L-3)); /* Upgrader discount on virus upgrades */
 const act=t=>S.base.b.filter(b=>b.t==t&&!upping(b)).length; /* buildings of this type that are not mid-upgrade */
 const vUpCost=l=>Math.round(Math.min(1000,200*l)*(1-upOff(blv(S.base.b.find(b=>b.t=="upg"&&!upping(b))||{})))); /* the Upgrader's level gives a discount */
@@ -163,8 +164,8 @@ const BSTAT={
  net:L=>[["Virus slots",2+L]],
  coder:L=>[["Coding speed","x"+F(L,.25).toFixed(2)]],
  vbank:L=>[["Stores",5+5*L+" viruses"]],
- mbank:L=>[["Money space","$"+Math.round(500*F(L,.5))]],
- gen:L=>[["Makes","$"+F(L,.5).toFixed(1)+"/s"],["Holds","$"+Math.round(100*F(L,.5))]],
+ mbank:L=>[["Money space","$"+Math.round(5000*F(L,.5))]],
+ gen:L=>[["Makes","$"+F(L,.5).toFixed(1)+"/s"],["Holds","$"+Math.round(1000*F(L,.5))]],
  sentry:L=>[["Anti-virus pellet",Math.round(8*F(L,.25))+" dmg every "+(1.5/F(L,.25)).toFixed(2)+"s"]],
  ldef:L=>[["Laser damage",(8*F(L,.3)).toFixed(1)+"/s"]],
  cannon:L=>[["Shot damage",Math.round(CANNON.dmg*F(L,.3))],["Charge time",(CANNON.charge/F(L,.2)).toFixed(1)+"s"]],
@@ -172,9 +173,10 @@ const BSTAT={
  detector:L=>[["Stealth programs within 3 wires cost","+"+(sensOf(L)-100)+"% visibility"]],
  guard:L=>[["Shield for wired buildings",Math.round(GUARD.hp*F(L,.25))+" HP (no stacking), comes back "+GUARD.regen+"s after it breaks"]],
  bug:L=>[["Heals",(2*F(L,.5)).toFixed(1)+" hp/s"]],
+ hawk:L=>[["Attack",(6*F(L,.3)).toFixed(1)+" dmg/s"],["Range","4 wires"]],
  mut:L=>[["Roll price","$"+mutCost(L)],["Common",Math.round(mutOdds(L)[0])+"%"],["Rare",Math.round(mutOdds(L)[1])+"%"],["Epic",Math.round(mutOdds(L)[2])+"%"]],
  upg:L=>[["Virus upgrade cost","-"+Math.round(upOff(L)*100)+"%"]]};
-const OFFTXT={mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",gen:"makes no money",mbank:"adds no money space",vbank:"stores no viruses",coder:"cannot code viruses",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
+const OFFTXT={mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",hawk:"does not attack",gen:"makes no money",mbank:"adds no money space",vbank:"stores no viruses",coder:"cannot code viruses",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
 const fresh=()=>({b:[{t:"core",c:14},{t:"net",c:12,s:0},{t:"mbank",c:15}],l:[[1,0],[0,2]]});
 const bot={id:"bot",name:"Practice bot",money:0,base:{b:[{t:"core",c:16},{t:"net",c:12},{t:"gen",c:13},{t:"door",c:14},{t:"sentry",c:15},{t:"mbank",c:10},{t:"vbank",c:22},{t:"cannon",c:21}],l:[[1,2],[2,3],[3,4],[4,0],[0,5],[0,6],[4,7]]},comments:[]};
 let S={base:fresh(),money:600,units:{laser:4,shield:2},pend:[0,0,0]},token=null,myId=null,players=[],delta=0,tool="move",sel=null,queue=[],battle=null;
@@ -186,7 +188,7 @@ try{const x=JSON.parse(localStorage.getItem(DK));if(x&&x.t&&x.t===token&&isFinit
 /* units (viruses, crypto, levels) as last saved to the account, so a change is never left behind */
 const uSig=()=>JSON.stringify(S.units);
 /* a fingerprint of the base (types, positions, wires) so we can tell whether the account already has the latest version */
-const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y,x.lv||1,x.up||0,!!x.at]))+JSON.stringify(b.l)+(b.b.some(x=>x.tr)?JSON.stringify(b.b.map(x=>x.tr?x.tr.l:0)):""),layoutSig=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
+const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y,x.lv||1,x.up||0,!!x.at]))+JSON.stringify(b.l)+(b.b.some(x=>x.tr)?JSON.stringify(b.b.map(x=>x.tr?x.tr.k+x.tr.l:0)):""),layoutSig=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
 const base0=()=>({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y,lv:b.lv||1,up:b.up||0,...(b.tr?{tr:b.tr}:{}),...(b.t=="gen"?{s:b.s||0,at:b.at||Date.now()}:{})})),l:S.base.l});
 /* progress lives in the account: save shortly after every change (base only when fully connected; money always) */
 function autoSave(){if(!token||battle||!synced)return;clearTimeout(asT);asT=setTimeout(()=>{if(!token||battle)return;const b=problem()?null:base0(),dirty=b&&sigOf(b)!=S.syncedSig;if(!dirty&&!Math.round(delta)&&uSig()==S.syncedU)return;sync(b)},600)}
@@ -201,7 +203,7 @@ const count=(t,b=S.base)=>b.b.filter(x=>x.t==t).length;
 let ADJ=null; /* adjacency cache: valid only while one draw() or step() runs */
 const mkAdj=b=>{const a=b.b.map(()=>[]);for(const l of b.l){if(a[l[0]])a[l[0]].push(l[1]);if(a[l[1]])a[l[1]].push(l[0])}return{b,a}};
 const links=(i,b)=>ADJ&&ADJ.b===b&&ADJ.a[i]?ADJ.a[i]:b.l.filter(l=>l.includes(i)).map(l=>l[0]==i?l[1]:l[0]);
-const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"&&!upping(b)?Math.round(500*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"&&!upping(b)?5+5*blv(b):0),0);
+const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"&&!upping(b)?Math.round(5000*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"&&!upping(b)?5+5*blv(b):0),0);
 const pay=n=>{S.money+=n;delta+=n;saveDelta()};
 function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j of links(q.pop(),b))if(!seen.has(j)){seen.add(j);q.push(j)}return seen.size==b.b.length}
 
@@ -246,6 +248,7 @@ gen:'<path d="M-25 20V-6l15 9V-6l15 9V-28h15v48Z"/><path fill="#ffe066" stroke="
 ldef:'<path d="M-22 22-14 4H14L22 22Z"/><circle cy="-4" r="13"/><path d="M-4-10 17-29 24-22 4-3Z"/><circle cx="-4" cy="-4" r="4" fill="#000"/>',
 bug:'<ellipse cy="-1" rx="15" ry="20"/><circle cy="-25" r="7"/><path fill="none" d="M0-18V19M-15-10-28-18M-15 0H-29M-15 9-27 19M15-10 28-18M15 0H29M15 9 27 19"/>',
 upg:'<path d="M0-26 22-2H10V22H-10V-2H-22Z"/>',
+hawk:'<path d="M0-24 8-10 28-18 18 4 6 2 0 22-6 2-18 4-28-18-8-10Z"/><circle cy="-12" r="3" fill="#000"/>',
 mut:'<path fill="none" d="M-14-24C18-10-18 6 14 20M14-24C-18-10 18 6-14 20"/><path d="M-8-19H8M-12-7H12M-12 7H12M-8 17H8"/>',
 guard:'<path d="M0-26 22-17V0C22 14 10 22 0 27-10 22-22 14-22 0V-17Z"/><path fill="none" d="M0-14V14M-12-4H12"/>',
 detector:'<circle cy="-5" r="22"/><path fill="none" d="M0-5 15-20M-14-5a14 14 0 0 1 14-14M-20-5a20 20 0 0 1 20-20"/><circle cy="-5" r="3" fill="#000"/>',
@@ -286,7 +289,7 @@ function draw0(){
  if(B)effects(m,base);
  /* range display (only while a Scanner or A.I. Beetle is tapped): Scanner reaches 3 wires (green), Beetle 4 wires (cyan) */
  const rS=new Set(),rB=new Set(),srcS=new Set(),srcB=new Set(),seeing=new Set();
- base.b.forEach((b,i)=>{if(b.t!=="detector"&&b.t!=="bug")return;
+ base.b.forEach((b,i)=>{if(b.t!=="detector"&&b.t!=="bug"&&b.t!=="hawk")return;
   if(i!==sel)return; /* range only shows for the building you tapped */
   if(B&&B.n[i].red)return; /* an upgrading Scanner/Beetle still shows its range */
   const sc=b.t==="detector",r=reach(i,sc?STEALTH.range:4,base);
@@ -296,7 +299,7 @@ function draw0(){
   g.append(el("rect",{x:-30,y:-32,width:60,height:64,rx:8,fill:"transparent",stroke:sel===i?"var(--hi)":!B&&mutPick&&b.t!="core"&&b.t!="mut"?"#f0abfc":!B&&(T[tool]||tool=="shift")?"var(--line)":"none","stroke-width":3,"stroke-dasharray":sel===i?"none":"4 4"}),
    icon(b.t,n?.red?"#c02626":n?.anti?"#047857":d[5]),el("rect",{x:-34,y:19,width:68,height:14,rx:4,fill:n?.red?"#7f1616":n?.anti?"#064e3b":"#04110a",stroke:n?.red?"#ff5a5a":n?.anti?"#3ddc84":"#1f6a43","stroke-width":1}),
    el("text",{y:30,style:"font-size:10px"},B?(b.t=="net"?"virus "+filled(n)+"/"+n.slots:Math.ceil(n.hp)+"hp "+(n.red?filled(n)+"/"+n.slots+"v":"")):b.t=="gen"?"$"+Math.floor(b.s||0)+" · "+links(i,base).length+"/"+jt(b)+"🔗":links(i,base).length+"/"+jt(b)+" wires"));
-  if(b.tr)g.append(el("text",{x:22,y:-24,style:"fill:#f0abfc;font-size:11px;font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke","pointer-events":"none"},"✦+"+b.tr.l));
+  if(b.tr)g.append(el("text",{x:22,y:-24,style:"fill:#f0abfc;font-size:11px;font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke","pointer-events":"none"},(b.tr.k=="dmg"?"⚔+"+7.5*b.tr.l+"%":b.tr.k=="hp"?"❤+"+12*b.tr.l+"%":"✦+"+b.tr.l)));
   {const ov=(c,inset,w)=>el("rect",{x:-30+inset,y:-33+inset,width:60-2*inset,height:56-2*inset,rx:12,fill:c+"22",stroke:c,"stroke-width":w,"stroke-dasharray":"5 4","pointer-events":"none"});
    if(B&&n.stun>0)g.append(ov("#facc15",-2,4),el("text",{y:8,style:"font-size:26px;text-anchor:middle;stroke:#000;stroke-width:3;paint-order:stroke;fill:#facc15","pointer-events":"none"},"⚡"));
    if(rS.has(i)&&!srcS.has(i))g.append(ov("#4ade80",-4,3));
@@ -338,7 +341,7 @@ function draw0(){
    b.className+=" card"+(poor?" poor":"");
    b.append(add("b","Code "+v+" virus"),add("span",`$${d[0]}`,"price"),add("small",`${d[1]}s to build · owned ${S.units[v]}`),add("small",v=="laser"?"Fires at a wired building. Stacks for more damage.":"Protects its own building with a shield.","desc"));return b};
   if(!document.body.classList.contains("fs"))section("Money",["mbank","gen"].map(card));
-  if(!document.body.classList.contains("fs"))section("Defence",["sentry","ldef","cannon","door","bug","detector","guard"].map(card));
+  if(!document.body.classList.contains("fs"))section("Defence",["sentry","ldef","cannon","door","bug","hawk","detector","guard"].map(card));
   if(!document.body.classList.contains("fs"))section("Utility",["net","coder","vbank","upg"].map(card));
   if(!document.body.classList.contains("fs"))section("Viruses",["laser","shield"].map(vcard));
   if(T[tool]&&tool!="core"){const q=document.createElement("p");q.className="pickline";q.textContent=`Building ${T[tool].name||T[tool][0]}: tap a clear spot on the map (tap the card again to cancel).`;t.append(q)}
@@ -397,12 +400,12 @@ function accrue(){const now=Date.now();let fresh=false;
   if(!b.at){b.at=now;fresh=true}
   if(upping(b)){b.at=now;continue}
   const from=b.up?Math.max(b.at,b.up):b.at,rate=F(blv(b)+(b.up?1:0),.5);
-  b.s=Math.min(100*rate,(b.s||0)+Math.max(0,now-from)/1000*rate);b.at=now}
+  b.s=Math.min(1000*rate,(b.s||0)+Math.max(0,now-from)/1000*rate);b.at=now}
  keep0();if(fresh)keep()}
 /* upgrades finish by themselves, even while you were away */
 function finishUps(){let ch=false;for(const b of S.base.b)if(b.up&&b.up<=Date.now()){b.lv=blv(b)+1;delete b.up;ch=true;say(b.t=="core"?"⭐ Your Core is now 1 star! Buildings can reach level 20.":`${T[b.t][0]} is now level ${b.lv}.`)}if(ch){keep();draw()}}
 function renderInfo(force){const u=infoUI;if(!u)return;const b=S.base.b[u.i];if(!b){infoUI=null;return}
- const t=b.t,L=blv(b),busy=upping(b),can=L<bmaxOf(b),cost=can?upCost(t,L):0,sig=[u.i,t,L,busy,can&&S.money>=cost,links(u.i,S.base).length,b.tr?b.tr.l:0].join();
+ const t=b.t,L=blv(b),busy=upping(b),can=L<bmaxOf(b),cost=can?upCost(t,L):0,sig=[u.i,t,L,busy,can&&S.money>=cost,links(u.i,S.base).length,b.tr?b.tr.k+b.tr.l:0].join();
  if(force||sig!=u.sig){u.sig=sig;u.timer=null;
   const box=document.createElement("div"),add=(tag,txt,st)=>{const e=document.createElement(tag);e.textContent=txt;if(st)e.style.cssText=st;box.append(e);return e};
   u.info.className="";
@@ -443,7 +446,7 @@ function menu(i){
  const v=viewSize(),sx=(b.x-cam.x)/v.w*100,sy=(b.y-cam.y)/v.h*100;box.style.left=Math.min(84,Math.max(16,sx))+"%";box.style.top=Math.max(2,sy<60?sy+36/v.h*100:sy-110/v.h*100)+"%";box.hidden=false;
 }
 function close(){$("menu").hidden=true;sel=null;infoUI=null;upBtn=null}
-const ABOUT={mut:"Gives one tower a trait. Extra Ports adds wires to it: +1 (common), +2 (rare) or +3 (epic). Roll for a trait, then change to it or keep what the tower has. Each upgrade makes rolls cheaper, rarer traits likelier, and adds HP. 3 wires, and attackers can put 3 viruses on it. Needs a 1-star Core. 11 levels.",guard:"Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building. A broken shield is rebuilt after a few seconds while the Guardian still works.",core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",upg:"Upgrades a whole virus type, up to level 15. Its own level makes upgrades cheaper.",vbank:"Stores 10 viruses.",mbank:"Adds $500 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.",gen:"Makes money. Tap it to collect. Holds less loot than a Database when raided.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away.",cannon:"Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.",detector:"Makes stealth programs (Access, Wraith) cost more visibility on every building within 3 wires of it, so the attacker is spotted sooner. A higher level raises the cost more. A captured, switched-off or Wraithed Scanner does nothing.",door:"Locked: it blocks 80% of laser and gun damage (up to 94% at level 10). Only a Decrypter virus can break the lock."};
+const ABOUT={hawk:"Flies around and attacks the lowest-health building you control within 4 wires. Only one allowed. Needs a 1-star Core.",mut:"Gives one tower a trait. Traits: Extra Ports (+1/+2/+3 wires), Overclock (+7.5% damage per level) or Hardened (+12% HP per level), level 1 common, 2 rare, 3 epic. Roll for a trait, then change to it or keep what the tower has. Each upgrade makes rolls cheaper, rarer traits likelier, and adds HP. 3 wires, and attackers can put 3 viruses on it. Needs a 1-star Core. 11 levels.",guard:"Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building. A broken shield is rebuilt after a few seconds while the Guardian still works.",core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",upg:"Upgrades a whole virus type, up to level 15 (level 25 with an Evolver at level 11+). Its own level makes upgrades cheaper.",vbank:"Stores 10 viruses.",mbank:"Adds $5000 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.",gen:"Makes money. Tap it to collect. Holds less loot than a Database when raided.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away.",cannon:"Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.",detector:"Makes stealth programs (Access, Wraith) cost more visibility on every building within 3 wires of it, so the attacker is spotted sooner. A higher level raises the cost more. A captured, switched-off or Wraithed Scanner does nothing.",door:"Locked: it blocks 80% of laser and gun damage (up to 94% at level 10). Only a Decrypter virus can break the lock."};
 const map=$("map");
 /* camera: the map is endless; drag empty space to move the view */
 const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=190;
@@ -590,18 +593,18 @@ $("go").onclick=async()=>{
  battle={p,base,log:[],time:timeFor(base),detect:0,invis:false,stealthEnded:false,accessNodes:new Set(),visibility:0,u:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1,bomb:4,access:5,wraith:2,protector:3,blaster:4,shocker:3,kraken:3}:S.units,u0:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1,bomb:4,access:5,wraith:2,protector:3,blaster:4,shocker:3,kraken:3,lv:{...S.units.lv}}:{...S.units,lv:{...LV}},lv:practice?{...S.units.lv}:{...LV},n:nodes(base)};
  $("cbox").textContent="";tool="laser";sel=null;$("btimer").textContent="⏱ "+mmss(battle.time*1000);say(`Attack started. You have ${battle.time} seconds.`+(capped?" Your viruses are lowered to level 15 against a 0-star Core.":""));draw();
 };
-const nodes0=base=>base.b.map(b=>{const L=b.lv||1,off=b.t!="net"&&b.t!="core"&&!!(b.off||b.up>Date.now()),hp=hpAt(b.t,L); /* a building that is mid-upgrade is offline for the whole battle */
- return{hp,max:hp,lv:L,off,slots:b.t=="net"?2+L:T[b.t][1],red:b.t=="net",sh:0,v:[],anti:b.t=="sentry"&&!off,hits:0,cool:1,lock:b.t=="door"&&!off,charge:0,gs:0,gsMax:0}});
+const nodes0=base=>base.b.map(b=>{const L=b.lv||1,off=b.t!="net"&&b.t!="core"&&!!(b.off||b.up>Date.now()),hp=Math.round(hpAt(b.t,L)*hpM(b)); /* a building that is mid-upgrade is offline for the whole battle */
+ return{hp,max:hp,dm:dmM(b),lv:L,off,slots:b.t=="net"?2+L:T[b.t][1],red:b.t=="net",sh:0,v:[],anti:b.t=="sentry"&&!off,hits:0,cool:1,lock:b.t=="door"&&!off,charge:0,gs:0,gsMax:0}});
 /* Guardian shields: a building wired to one or more working Guardians gets a single shield; the strongest counts, they never add up */
 const nodes=base=>{const N=nodes0(base);base.b.forEach((b,i)=>{if(b.t!="guard"||N[i].off)return;const sh=Math.round(GUARD.hp*F(N[i].lv,.25));for(const j of links(i,base))if(sh>N[j].gsMax){N[j].gsMax=sh;N[j].gs=sh}});return N};
 function hitN(i,a){const n=battle.n[i];if(n.gs>0){n.gs-=a;if(n.gs<0)n.gs=0;return}n.hp-=a}
 /* bot puts one virus per step on a red building that can use it */
 /* one virus per step: score every possible placement and take the best one */
 function botMove(){
- const B=battle,type=i=>B.base.b[i].t,worth=i=>({sentry:50,ldef:45,cannon:55,core:40,bug:35,door:30,mbank:20,gen:20}[type(i)]||10);
+ const B=battle,type=i=>B.base.b[i].t,worth=i=>({sentry:50,ldef:45,cannon:55,core:40,bug:35,hawk:50,door:30,mbank:20,gen:20}[type(i)]||10);
  let best=null;const add=(score,i,v)=>{if(B.u[v]>0&&(!best||score>best.score))best={score,i,v}};
  /* damage per second from connected towers: anti-virus pellets 8 every 1.5s, Laser Def 8/s */
- const shootDps=j=>{const n=B.n[j];if(n.red||n.off)return 0;const L=n.lv,t=type(j);return(n.anti?5.33*F(L,.25)**2:0)+(t=="ldef"?8*F(L,.3):0)+(t=="cannon"?CANNON.dmg*F(L,.3)/(CANNON.charge/F(L,.2)):0)},
+ const shootDps=j=>{const n=B.n[j];if(n.red||n.off)return 0;const L=n.lv,t=type(j);return((n.anti?5.33*F(L,.25)**2:0)+(t=="ldef"?8*F(L,.3):0)+(t=="cannon"?CANNON.dmg*F(L,.3)/(CANNON.charge/F(L,.2)):0))*(n.dm||1)},
   dpsOf=i=>type(i)=="net"?0:links(i,B.base).reduce((t,j)=>t+shootDps(j),0),
   SH=80*power(B.lv,"shield"),
   /* red buildings under fire with no shield at all: they need a first shield before anything gets a second one */
@@ -827,6 +830,7 @@ function healed(){const out=new Set();for(const g of Object.values(battle.bugs||
 function bugTick(){
  const B=battle;B.bugs=B.bugs||{};
  B.base.b.forEach((b,s)=>{
+  if(b.t=="hawk")return;
   if(b.t!="bug"||B.n[s].red||B.n[s].off){delete B.bugs[s];return}
   const g=B.bugs[s]||(B.bugs[s]={x:b.x,y:b.y,px:b.x,py:b.y,t:null,heal:false});
   if(B.n[s].stun>0){g.heal=false;g.px=g.x;g.py=g.y;return} /* stunned Beetle stops healing */
@@ -845,11 +849,34 @@ function bugTick(){
   if(g.t!=null&&Math.hypot(tx-g.x,ty-g.y)<8){const t=B.n[g.t];t.hp=Math.min(t.max,t.hp+F(B.n[s].lv,.5));g.heal=true}
  });
 }
+function hawkTick(){
+ const B=battle;B.bugs=B.bugs||{};
+ B.base.b.forEach((b,s)=>{
+  if(b.t!="hawk")return;
+  if(B.n[s].red||B.n[s].off){delete B.bugs[s];return}
+  const g=B.bugs[s]||(B.bugs[s]={x:b.x,y:b.y,px:b.x,py:b.y,t:null,atk:false,hawk:true});
+  g.px=g.x;g.py=g.y;g.atk=false;
+  if(B.n[s].stun>0)return; /* a stunned Hawk stops attacking */
+  const prey=x=>B.n[x].red&&B.n[x].hp>0&&B.base.b[x].t!="net";
+  if(g.t==null||!prey(g.t)){
+   const seen=new Set([s]);let front=[s];
+   for(let d=0;d<4;d++)front=front.flatMap(x=>links(x,B.base)).filter(x=>!seen.has(x)&&seen.add(x));
+   let best=null,r=1e9;seen.forEach(x=>{if(!prey(x))return;const q=B.n[x].hp+(B.n[x].sh||0);if(q<r){r=q;best=x}});
+   g.t=best;
+  }
+  const k=B.tick||0;
+  const tx=g.t!=null?B.base.b[g.t].x:b.x+Math.cos(k/2)*45,ty=g.t!=null?B.base.b[g.t].y-30:b.y-30+Math.sin(k/2)*25;
+  const dx=tx-g.x,dy=ty-g.y,d=Math.hypot(dx,dy),m=Math.min(d,55);
+  if(d>0){g.x+=dx/d*m;g.y+=dy/d*m}
+  if(g.t!=null&&Math.hypot(tx-g.x,ty-g.y)<8){damage(g.t,3*F(B.n[s].lv,.3)*(B.n[s].dm||1));g.atk=true}
+ });
+}
 function bugs(m){
  for(const g of Object.values(battle.bugs||{})){
   const o=el("g",{"pointer-events":"none"});
-  o.append(el("ellipse",{cx:-7,cy:-5,rx:8,ry:4,fill:"#bff",opacity:.8,transform:"rotate(-25 -7 -5)"}),el("ellipse",{cx:7,cy:-5,rx:8,ry:4,fill:"#bff",opacity:.8,transform:"rotate(25 7 -5)"}),
-   el("ellipse",{cx:0,cy:0,rx:6,ry:9,fill:"#0e7490",stroke:"#fff","stroke-width":1.5}),el("circle",{cx:0,cy:-10,r:4,fill:"#34d399",stroke:"#fff"}));
+  o.append(el("ellipse",{cx:-7,cy:-5,rx:8,ry:4,fill:g.hawk?"#fde68a":"#bff",opacity:.8,transform:"rotate(-25 -7 -5)"}),el("ellipse",{cx:7,cy:-5,rx:8,ry:4,fill:g.hawk?"#fde68a":"#bff",opacity:.8,transform:"rotate(25 7 -5)"}),
+   el("ellipse",{cx:0,cy:0,rx:6,ry:9,fill:g.hawk?"#b45309":"#0e7490",stroke:"#fff","stroke-width":1.5}),el("circle",{cx:0,cy:-10,r:4,fill:g.hawk?"#ef4444":"#34d399",stroke:"#fff"}));
+  if(g.atk){o.append(el("text",{x:9,y:-8,style:"fill:#f87171;font-size:18px;font-weight:900;stroke:#000;stroke-width:3;paint-order:stroke"},"!"))}
   if(g.heal){o.append(el("text",{x:9,y:-8,style:"fill:#4ade80;font-size:18px;font-weight:900;stroke:#000;stroke-width:3;paint-order:stroke"},"+"))}
   const an=el("animateTransform",{attributeName:"transform",type:"translate",from:g.px+" "+g.py,to:g.x+" "+g.y,dur:DUR(),fill:"freeze",begin:"indefinite"});
   o.append(an);o.setAttribute("transform",`translate(${g.px} ${g.py})`);m.append(o);an.beginElement?.();
@@ -868,7 +895,7 @@ function cannons(dt){
   const to=n.red||n.off||n.stun>0?null:links(from,B.base).find(j=>B.n[j].red&&B.base.b[j].t!="net");
   if(to==null){n.charge=0;return}
   n.charge=(n.charge||0)+dt;
-  if(n.charge>=CANNON.charge/F(n.lv,.2)){n.charge=0;(B.orbs=B.orbs||[]).push({from,to,t:0,dur:BLASTER.fly,dmg:Math.round(CANNON.dmg*F(n.lv,.3)),hit:"cannon"})}})
+  if(n.charge>=CANNON.charge/F(n.lv,.2)){n.charge=0;(B.orbs=B.orbs||[]).push({from,to,t:0,dur:BLASTER.fly,dmg:Math.round(CANNON.dmg*F(n.lv,.3)*(n.dm||1)),hit:"cannon"})}})
 }
 /* Decrypter: once deployed it charges next to a locked door, then breaks that lock and is used up */
 function decrypt(dt){
@@ -928,7 +955,7 @@ function shockers(dt){const B=battle;
   v.cd=(v.cd==null?1:v.cd)-dt;if(v.cd>0)continue;
   const tg=links(from,B.base).filter(j=>!B.n[j].red&&B.base.b[j].t!="net");
   if(!tg.length){v.cd=0;continue}
-  v.cd=SHOCK.every;const dur=SHOCK.stun*power(B.lv,"shocker")/1.5;
+  v.cd=SHOCK.every;const dur=shockStun(lvl(B.lv,"shocker"));
   for(const j of tg){B.n[j].stun=Math.max(B.n[j].stun||0,dur);B.shocks.push({from,to:j})}v.dead=true;say("⚡ Shocker virus fired.")}
   n.v=n.v.filter(v=>!v.dead)})}
 /* flying purple balls (Blaster and Black ICE): damage lands when the ball arrives */
@@ -965,13 +992,13 @@ function step0(dt){
  for(const {to} of sprays())hitN(to,1*power(B.lv,"spread")*res(to));
  bombs(res);spreadTick(dt);blasters(dt);krakens(dt);shockers(dt);orbsTick(dt,res);
  B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,gs:0,gsMax:0,v:[],was:n.anti,anti:false,hits:0,stun:0});if(n.kr){const k=Object.values(n.kr).reduce((t,x)=>t+x,0);n.kr=null;if(n.slots>0)n.v.push({t:"kraken",wait:0,k:Math.max(1,k)})}}});
- for(const {from,to} of guns())damage(to,4*F(B.n[from].lv,.3));
+ for(const {from,to} of guns())damage(to,4*F(B.n[from].lv,.3)*(B.n[from].dm||1));
  cannons(dt);decrypt(dt);
- bugTick();
+ bugTick();hawkTick();
  /* black anti-virus pellets: they take 1s to travel one wire */
  B.balls=(B.balls||[]).filter(p=>{p.t+=dt;if(p.t<1)return true;hitBy(p.to,p.dmg);return false});
  B.n.forEach((n,i)=>{if(!n.anti||n.red||n.off||n.stun>0)return;n.cool-=dt;if(n.cool>0)return;n.cool=1.5/F(n.lv,.25);
-  for(const j of links(i,B.base))if(!B.n[j].anti&&B.base.b[j].t!="net")B.balls.push({from:i,to:j,t:0,dmg:Math.round(8*F(n.lv,.25))})});
+  for(const j of links(i,B.base))if(!B.n[j].anti&&B.base.b[j].t!="net")B.balls.push({from:i,to:j,t:0,dmg:Math.round(8*F(n.lv,.25)*(n.dm||1))})});
  /* loot: 25% of their money is split over Databases (weight 3) and Money Farms (weight 2), so a Database holds more.
     A building you control drains into your loot over about 6 seconds; what is taken stays taken. */
  if(!B.replay){
@@ -1169,7 +1196,7 @@ function bcard(k){const d=T[k],lock=!!locked(k),full=count(k)>=d[3]||lock,poor=S
  b.append(pic,add("b",d[0]),add("span",`$${d[2]}`,"price"),add("small",`HP ${d[4]} · ${d[1]} wires`),add("small",lock?"🔒 Needs 1-star Core":`${count(k)}/${d[3]} built`));b.title=ABOUT[k]||"";return b}
 let btab=0;
 function fillBuild(){const p=$("bpanel");p.textContent="";
- const tabs=[["Money",["mbank","gen"]],["Defence",["sentry","ldef","cannon","door","bug","detector","guard"]],["Utility",["net","coder","vbank","upg","mut"]]];
+ const tabs=[["Money",["mbank","gen"]],["Defence",["sentry","ldef","cannon","door","bug","hawk","detector","guard"]],["Utility",["net","coder","vbank","upg","mut"]]];
  const bar=document.createElement("div"),strip=document.createElement("div");bar.className="tabs";strip.className="strip";
  tabs.forEach(([n],i)=>bar.append(btn(n,()=>{btab=i;fillBuild()},btab==i)));
  strip.append(...tabs[btab][1].map(bcard));p.append(bar,strip)}
@@ -1253,7 +1280,7 @@ function vbuild(){const p=$("vpanel"),line=()=>p.appendChild(document.createElem
    fixU(S.units).lv[v]=l+1;pay(-cost);keep();sync();draw();note.textContent=`${nm(v)} viruses are now level ${l+1}.`});
   const stat=document.createElement("div");stat.style.cssText="font-size:12px;line-height:1.4;padding:2px 4px;white-space:pre-line";cell.append(b,stat,up,del);grid.append(cell);return{v,b,own,del,up,stat}});
  bar.max=1;bar.setAttribute("aria-label","Virus coding progress");vui={money,store,coding,bar,note,cards,list,sig:""}}
-const vstat=(v,l)=>{const p=power({[v]:l},v),f=x=>+x.toFixed(2);return({laser:`${f(1.5*p)} damage per hit (stacks)`,gun:`${f(p)} damage per bullet`,spread:`${f(p)} damage per hit, one target`,shield:`${Math.round(80*p)} shield hp`,decrypter:`${(DEC_TIME/p).toFixed(1)}s to charge`,bomb:`${Math.round(BOMB_DMG*p)} damage, one hit, 5 bank spaces`,protector:`${Math.round(PROT_HP*p)} shield hp, heals ${f(PROT_HP*p*PROT_REGEN)}/s, 5 bank spaces`,blaster:`${Math.round(BLASTER.dmg*p)} damage every ${BLASTER.every}s, stuns ${BLASTER.stun}s, 3 bank spaces`,kraken:`${f(KRAKEN.dmg*p)} damage per step x Krakens joined, 4 bank spaces, net only`,shocker:`one use: stuns wired buildings ${f(SHOCK.stun*p/1.5)}s, 5 bank spaces`,access:"opens a stealth branch",wraith:"disables a building for good"})[v]||""};
+const vstat=(v,l)=>{const p=power({[v]:l},v),f=x=>+x.toFixed(2);return({laser:`${f(1.5*p)} damage per hit (stacks)`,gun:`${f(p)} damage per bullet`,spread:`${f(p)} damage per hit, one target`,shield:`${Math.round(80*p)} shield hp`,decrypter:`${(DEC_TIME/p).toFixed(1)}s to charge`,bomb:`${Math.round(BOMB_DMG*p)} damage, one hit, 5 bank spaces`,protector:`${Math.round(PROT_HP*p)} shield hp, heals ${f(PROT_HP*p*PROT_REGEN)}/s, 5 bank spaces`,blaster:`${Math.round(BLASTER.dmg*p)} damage every ${BLASTER.every}s, stuns ${BLASTER.stun}s, 3 bank spaces`,kraken:`${f(KRAKEN.dmg*p)} damage per step x Krakens joined, 4 bank spaces, net only`,shocker:`one use: stuns wired buildings ${f(shockStun(l))}s, 5 bank spaces`,access:"opens a stealth branch",wraith:"disables a building for good"})[v]||""};
 function vfill(){if($("vpanel").hidden)return;const u=vui,have=total(S.units),max=vcap();
  const q=queue[0],ms=q?Math.max(0,q.end-Date.now()):0,left=Math.ceil(ms/1000),done=q?Math.max(0,Math.min(1,1-ms/codeMs(q.v))):0;
  u.money.textContent=`💰 Money: $${Math.floor(S.money)} / $${cap()}`;
@@ -1374,7 +1401,7 @@ try{const m=localStorage.getItem("ns_ai_mode");if(MODES[m]&&m!="auto")aiSetMode(
 function aiFocus(o){const m=AI.mode;if(m=="auto")return o;
  const has=(x,ts)=>ts.some(t=>x.label.includes(" "+T[t][0]+" "));
  const attack=x=>/^(Attack|Pay) /.test(x.label),prep=x=>/^Code | virus to level /.test(x.label)||has(x,["coder","vbank","upg"]);
- const want={ready:prep,attack:x=>attack(x)||prep(x),defend:x=>has(x,["sentry","ldef","cannon","door","guard","bug","detector"]),money:x=>/^Collect /.test(x.label)||has(x,["mbank","gen"])}[m];
+ const want={ready:prep,attack:x=>attack(x)||prep(x),defend:x=>has(x,["sentry","ldef","cannon","door","guard","bug","hawk","detector"]),money:x=>/^Collect /.test(x.label)||has(x,["mbank","gen"])}[m];
  const keepIt=x=>x.score>=150||want(x)||(!attack(x)&&has(x,["mbank","gen","coder","vbank"]));
  o=o.filter(keepIt);for(const x of o)if(want(x))x.score+=attack(x)&&m=="attack"?300:100;return o}
 /* ask the model to choose; options are listed best-first so option 0 is a safe fallback */
@@ -1400,26 +1427,40 @@ function aiOptions(){
  const o=[],add=(score,label,run)=>o.push({score,label,run}),stock=total(S.units)+qsize();
  const fixw=problem()?aiRewire():null;if(fixw)add(200,"Wire a cut-off building back to the Core",fixw);
  if(waiting()>=20&&S.money<cap())add(150,"Collect $"+waiting()+" from Server Farms",collectAll);
- const need={coder:120,vbank:115,gen:100-count("gen")*5,mbank:60,sentry:70-count("sentry")*8,ldef:55-count("ldef")*6,cannon:50-count("cannon")*8,door:40-count("door")*8,guard:35-count("guard")*10,bug:30-count("bug")*15,upg:45,detector:20-count("detector")*5,net:5};
- for(const t in need){const have=count(t);if(have<T[t][3]&&S.money>=T[t][2]&&aiSpot()&&(t!="net"||have<2)&&(t!="upg"||!have))add(have?need[t]:need[t]+20,"Build "+T[t][0]+" ($"+T[t][2]+", have "+have+")",()=>aiBuild(t))}
+ const need={coder:120,vbank:115,gen:100-count("gen")*5,mbank:60,sentry:70-count("sentry")*8,ldef:55-count("ldef")*6,cannon:50-count("cannon")*8,door:40-count("door")*8,guard:35-count("guard")*10,bug:30-count("bug")*15,hawk:40,upg:45,detector:20-count("detector")*5,net:5};
+ for(const t in need){const have=count(t);if(have<T[t][3]&&!locked(t)&&S.money>=T[t][2]&&aiSpot()&&(t!="net"||have<2)&&(t!="upg"||!have))add(have?need[t]:need[t]+20,"Build "+T[t][0]+" ($"+T[t][2]+", have "+have+")",()=>aiBuild(t))}
  {const ci=S.base.b.findIndex(b=>b.t=="core"),c=S.base.b[ci];if(c&&!upping(c)&&blv(c)<2&&!coreNeeds()&&S.money>=CORE_COST)add(180,"Upgrade the Core to 1 star ($"+CORE_COST+")",()=>startUp(ci))}
  if(!problem()){const seenT=new Set();S.base.b.map((b,i)=>({b,i})).filter(x=>x.b.t!="core"&&!upping(x.b)&&blv(x.b)<bmaxOf(x.b)&&upCost(x.b.t,blv(x.b))<=S.money).sort((a,c)=>upCost(a.b.t,blv(a.b))-upCost(c.b.t,blv(c.b))).forEach(({b,i})=>{if(seenT.has(b.t))return;seenT.add(b.t);add(45,"Upgrade "+T[b.t][0]+" to level "+(blv(b)+1)+" ($"+upCost(b.t,blv(b))+")",()=>startUp(i))})}
  if(count("coder")&&act("coder")&&queue.length<4)for(const v of ["laser","shield","gun","bomb","spread","decrypter","blaster","protector","shocker","kraken"])
-  if(stock+vsize(v)<=vcap()&&vcost(v,lvl(S.units.lv,v))<=S.money)add(stock<10?({laser:110,shield:105,gun:95}[v]||65):50,"Code "+nm(v)+" virus ($"+vcost(v,lvl(S.units.lv,v))+", own "+(S.units[v]||0)+")",()=>code(v));
+  if(stock+vsize(v)<=vcap()&&vcost(v,lvl(S.units.lv,v))<=S.money)add(((S.units[v]||0)+queue.filter(q=>q.v==v).length)==0?125:stock<10?({laser:110,shield:105,gun:95}[v]||65):50,"Code "+nm(v)+" virus ($"+vcost(v,lvl(S.units.lv,v))+", own "+(S.units[v]||0)+")",()=>code(v));
  if(act("upg"))for(const v of ["laser","shield","gun"]){const l=lvl(S.units.lv,v),c=vUpCost(l);if(l<vmax()&&c<=S.money)add(48,"Upgrade "+nm(v)+" virus to level "+(l+1)+" ($"+c+")",()=>{fixU(S.units).lv[v]=l+1;pay(-c);keep();sync();draw()})}
  if(total(S.units)>=Math.max(1,Math.min(AI.mode=="attack"?3:10,vcap()))){
   if(!AI.found&&S.money>=SEARCH_COST&&players.some(p=>!isMe(p)))add(90,"Pay $"+SEARCH_COST+" to search for players to attack",()=>{searchPlayers(document.createElement("div"));AI.found=true});
   if(AI.found)for(const p of found.filter((x,i)=>found.indexOf(x)==i).map(id=>players.find(p=>p.id==id)).filter(p=>p&&!isMe(p)).slice(0,4))
    add(100-(p.base?.b?.length||0),"Attack "+p.name+" ($"+Math.floor(p.money)+", "+(p.base?.b?.length||"?")+" buildings)",async()=>{AI.found=false;S.pick=p.id;$("target").value=p.id;await $("go").onclick()})}
  const top=aiFocus(o).sort((a,b)=>b.score-a.score).slice(0,14);top.push({label:"Wait and save money",run(){}});return top}
-function aiMoves(){const B=battle,o=[],weight={decrypter:100,shield:70,protector:75,laser:80,gun:78,bomb:72,spread:85,blaster:68,shocker:60,kraken:74};
- B.n.forEach((n,i)=>{if(!n.red||filled(n)>=n.slots)return;const t=B.base.b[i].t,foes=links(i,B.base).filter(j=>!B.n[j].red);
+function aiMoves(){const B=battle,o=[],weight={decrypter:100,spread:85,laser:80,gun:78,bomb:90,blaster:84,shocker:86,kraken:74};B.aiFort=B.aiFort||{};
+ const cnt=v=>B.n.reduce((t,x)=>t+x.v.filter(y=>y.t==v).length,0);
+ B.n.forEach((n,i)=>{if(!n.red)return;const t=B.base.b[i].t,foes=links(i,B.base).filter(j=>!B.n[j].red),nx="(next to: "+(foes.map(j=>T[B.base.b[j].t][0]).join(", ")||"nothing")+")";
+  const prot=n.v.find(x=>x.t=="protector"),up=!!prot&&prot.wait<=0&&!!prot.used&&prot.hp>0,shs=n.v.filter(x=>x.t=="shield");
+  const fort=t!="net"&&foes.length>0&&(!!B.aiFort[i]||(n.slots>=3&&B.u.protector>=1));
+  const put=(v,score)=>o.push({score,label:"Put "+nm(v)+" on "+T[t][0]+" #"+i+" "+nx,run(){if(battle!==B)return;B.pick=i;deployAt(v);if(v=="protector"&&n.v.some(x=>x.t=="protector"))B.aiFort[i]=true;B.pick=sel=null;draw()}});
+  /* Fort plan: 2 ICE Walls + 1 Protector first; once the Protector is set up, remove both walls and fill the slots with attack viruses */
+  if(fort){
+   if(up)shs.forEach(sv=>o.push({score:150,label:"Remove "+nm("shield")+" from "+T[t][0]+" #"+i+" (Protector is up, making room to attack)",run(){if(battle!==B)return;B.pick=i;cancelAt(sv);B.pick=sel=null;draw()}}));
+   if(!B.aiFort[i]&&filled(n)<n.slots){
+    if(shs.length<2&&B.u.shield>=1)put("shield",130-filled(n)*2);
+    if(!prot&&B.u.protector>=1&&(shs.length>=2||B.u.shield<1))put("protector",126)}
+  }else if(t!="net"&&filled(n)<n.slots){
+   for(const v of ["shield","protector"])if(B.u[v]>=1&&!n.v.some(x=>x.t==v))put(v,v=="shield"?70:75-filled(n)*8)}
+  if(filled(n)>=n.slots)return;
+  const building=fort&&((!B.aiFort[i])||(prot&&!up)); /* still building the fort: no attack viruses yet */
   for(const v in weight){if(!(B.u[v]>=1))continue;
    if(v=="kraken"){if(t!="net"||n.v.some(x=>x.t=="kraken"))continue}
-   else if(v=="shield"||v=="protector"){if(t=="net"||n.v.some(x=>x.t==v))continue}
-   else if(!foes.length||(v=="decrypter"&&!foes.some(j=>B.n[j].lock)))continue;
-   o.push({score:weight[v]-filled(n)*8,label:"Put "+nm(v)+" on "+T[t][0]+" #"+i+" (next to: "+(foes.map(j=>T[B.base.b[j].t][0]).join(", ")||"nothing")+")",run(){if(battle!==B)return;B.pick=i;deployAt(v);B.pick=sel=null;draw()}})}});
- o.sort((a,b)=>b.score-a.score);return o.slice(0,10)}
+   else if(!foes.length||building||(v=="decrypter"&&!foes.some(j=>B.n[j].lock)))continue;
+   const sc=weight[v]-filled(n)*8-cnt(v)*5+(v=="shocker"?foes.length*3:0);
+   o.push({score:sc,label:"Put "+nm(v)+" on "+T[t][0]+" #"+i+" "+nx,run(){if(battle!==B)return;B.pick=i;deployAt(v);B.pick=sel=null;draw()}})}});
+ o.sort((a,b)=>b.score-a.score);return o.slice(0,14)}
 async function aiTurn(){
  const B=battle;
  if(B){if(B.sim)return 1000;const m=aiMoves();
@@ -1556,12 +1597,12 @@ function openMutator(pick){
     if(used>capN){note="Disconnect "+(used-capN)+" wire(s) from this tower first, then remove the trait.";return paint()}
     if(!confirm("Remove "+trName(tw.tr)+" from this "+T[tw.t][0]+"? This cannot be undone."))return;
     delete tw.tr;note="Trait removed.";keep();draw();paint()});rm.style.marginBottom="6px";bx.append(rm)}
-  if(roll){const r=mk("div","",`border:2px solid ${RCOL[roll-1]};border-radius:10px;padding:8px;margin:8px 0;text-align:center`);
-   r.append(mk("b",RAR[roll-1]+" · "+TRAITS.ports.tier[roll-1],`color:${RCOL[roll-1]};font-size:15px`),mk("div","+"+roll+" wire"+(roll>1?"s":"")+" on this tower"));bx.append(r);
+  if(roll){const r=mk("div","",`border:2px solid ${RCOL[roll.l-1]};border-radius:10px;padding:8px;margin:8px 0;text-align:center`);
+   r.append(mk("b",RAR[roll.l-1]+" · "+TRAITS[roll.k].tier[roll.l-1],`color:${RCOL[roll.l-1]};font-size:15px`),mk("div",TRAITS[roll.k].txt(roll.l)+" on this tower"));bx.append(r);
    const row=mk("div");row.className="row";
-   row.append(btn("✅ Change to this",()=>{const used=links(idx,S.base).length,capN=T[tw.t][1]+roll;
+   row.append(btn("✅ Change to this",()=>{const used=links(idx,S.base).length,capN=T[tw.t][1]+(roll.k=="ports"?roll.l:0);
      if(used>capN){note="Disconnect "+(used-capN)+" wire(s) from this tower first, or keep the old trait.";return paint()}
-     tw.tr={k:"ports",l:roll};roll=0;note="Trait changed.";keep();draw();paint()},true),
+     tw.tr={k:roll.k,l:roll.l};roll=0;note="Trait changed.";keep();draw();paint()},true),
     btn(tw.tr?"🔒 Keep current":"Skip",()=>{roll=0;note=tw.tr?"Kept the current trait.":"No trait applied.";paint()}));bx.append(row)}
   if(note)bx.append(mk("p",note,"color:var(--hi);font-weight:600"));
   const go=btn("🎲 "+(roll?"Refresh":"Roll trait")+" · $"+C,()=>{if(S.money<C)return;pay(-C);roll=mutRoll(L);note="";keep();draw();paint()});go.disabled=S.money<C;
