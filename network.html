@@ -23,7 +23,7 @@ body.fs #wrap{width:100vw;height:100vh;min-width:0}body.fs #map{width:100%;heigh
 body.fs #msg{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);z-index:5;margin:0;min-height:0;padding:6px 10px;background:var(--panel);border:2px solid var(--hi);border-radius:10px;pointer-events:none;text-align:center}body.fs #msg:empty{display:none}textarea{width:100%}
 #bpanel,#spanel,#hpanel{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);z-index:8;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:8px;box-shadow:0 4px 18px #0006}
 #bpanel{left:8px;right:8px}#bpanel .tabs{display:flex;gap:6px;margin-bottom:6px}#bpanel .tabs button{flex:1;font-weight:700;padding:4px 6px}
-#bpanel .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}#bpanel .strip .card{flex:0 0 112px;padding:5px 4px}#bpanel .strip .card b{font-size:13px}
+#bpanel .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}#bpanel .strip .card{flex:0 0 112px;padding:5px 4px;touch-action:pan-x;user-select:none;-webkit-user-select:none}#dragghost{position:fixed;z-index:40;pointer-events:none;width:64px;height:60px;margin:-30px 0 0 -32px;opacity:.9;filter:drop-shadow(0 4px 8px #0008)}#dragghost.bad{filter:drop-shadow(0 0 6px #f33) grayscale(.6)}#bpanel .strip .card b{font-size:13px}
 #spanel,#hpanel{left:8px;width:min(430px,calc(100vw - 16px));max-height:68vh;overflow:auto}#hpanel .tabs{display:flex;gap:6px;margin-bottom:6px}#hpanel .tabs button{flex:1;font-weight:700}#hpanel p{margin:5px 0;font-size:13px}#menu .cm{max-height:150px;overflow:auto;text-align:left}#spanel input[type=search]{width:100%;margin-bottom:6px}
 #spanel .res{max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:6px}#spanel .res>div{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--line);border-radius:8px;padding:4px 8px}#spanel .res>div.raided{opacity:.55}
 #spanel #hist p{margin:4px 0;font-size:13px}
@@ -1080,9 +1080,31 @@ function deploy(k){
   nb.pop=back(t);draw();
   if(t<1)requestAnimationFrame(frame2);else{list.forEach((b,i)=>{if(i<from.length){b.x=Math.round(to[i].x);b.y=Math.round(to[i].y)}});delete nb.pop;deploying=false;keep();draw();say(d[0]+" deployed. Hold it to wire it up.")}};
  requestAnimationFrame(frame2)}
+
+/* drag a building card out of the Build menu and drop it on the map to build it right there */
+function dragBuild(b,k,pic){let st=null,ghost=null;
+ const mapTop=()=>$("bsheet").getBoundingClientRect().top;
+ const ok=e=>e.clientY<mapTop()-4&&!battle&&!deploying;
+ b.onclick=()=>{if(b._dragged){b._dragged=false;return}deploy(k)};
+ b.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button>0)return;st={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}});
+ b.addEventListener("pointermove",e=>{if(!st||e.pointerId!==st.id)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
+  if(!st.on){if(Math.hypot(dx,dy)<10||(Math.abs(dx)>Math.abs(dy)&&e.pointerType!=="mouse"))return;
+   st.on=true;try{b.setPointerCapture(e.pointerId)}catch(_){}
+   ghost=document.createElement("div");ghost.id="dragghost";ghost.append(pic.cloneNode(true));ghost.firstChild.setAttribute("width",64);ghost.firstChild.setAttribute("height",60);document.body.append(ghost)}
+  ghost.style.left=e.clientX+"px";ghost.style.top=e.clientY+"px";ghost.classList.toggle("bad",!ok(e));e.preventDefault()});
+ const end=(e,cancel)=>{if(!st||e.pointerId!==st.id)return;const was=st.on;st=null;
+  if(ghost){ghost.remove();ghost=null}
+  if(!was)return;b._dragged=true;setTimeout(()=>{b._dragged=false},0);
+  if(cancel||!ok(e))return;
+  const d=T[k];if(count(k)>=d[3])return say(`Limit reached for ${d[0]}.`);
+  if(S.money<d[2])return say("Not enough money.");
+  const p=point(e);pay(-d[2]);S.base.b.push({t:k,x:p.x,y:p.y,s:0});resolve(S.base.b.length-1);
+  $("bpanel").hidden=true;keep();draw();say(d[0]+" built. Hold it to wire it up.")};
+ b.addEventListener("pointerup",e=>end(e,false));b.addEventListener("pointercancel",e=>end(e,true))}
 function bcard(k){const d=T[k],full=count(k)>=d[3],poor=S.money<d[2],b=btn("",()=>deploy(k)),pic=el("svg",{viewBox:"-32 -34 64 60",width:46,height:44});
  const add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
  pic.append(icon(k,d[5]));b.className+=" card"+(full?" full":poor?" poor":"");
+ dragBuild(b,k,pic);
  b.append(pic,add("b",d[0]),add("span",`$${d[2]}`,"price"),add("small",`HP ${d[4]} · ${d[1]} wires`),add("small",`${count(k)}/${d[3]} built`));b.title=ABOUT[k]||"";return b}
 let btab=0;
 function fillBuild(){const p=$("bpanel");p.textContent="";
