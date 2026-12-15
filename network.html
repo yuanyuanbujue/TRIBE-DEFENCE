@@ -32,7 +32,7 @@ body.bat #bsheet,body.bat #spanel,body.bat #hpanel{display:none}
 body.fs.bat main>#tools{display:flex!important;position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:7;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:6px;margin:0;justify-content:center}
 body.fs.bat #msg{bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
 #spanel{top:0;left:0;right:0;bottom:0;width:auto;max-height:none;z-index:20;border:0;border-radius:0;background:var(--bg);padding:14px;box-shadow:none;overflow:auto}
-#spanel .ssec{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;max-width:640px}#spanel .ssec p{margin:4px 0}
+#spanel .ssec{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;max-width:640px}#spanel .ssec p{margin:4px 0}@media(min-width:900px){#spanel:not([hidden]){display:grid;grid-template-columns:minmax(0,640px) minmax(0,380px);column-gap:16px;align-content:start;justify-content:start}#spanel>*{grid-column:1}#spanel>.row:first-child{grid-column:1/-1}#spanel>.ssec.qs{grid-column:2;grid-row:2/span 12;align-self:start;max-width:none}}
 #spanel .res{max-height:none;display:flex;flex-direction:column;gap:6px;margin-top:8px}#spanel .pcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
 #bsheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--panel);border-top:2px solid var(--hi);border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -3px 14px #0005}
 #bbar{display:flex;align-items:center;gap:6px;padding:6px 8px 8px}
@@ -78,7 +78,10 @@ input,textarea{font-size:16px}
 #vpanel progress{width:100%;height:14px;accent-color:var(--hi)}#vpanel progress[hidden]{display:none}
 #vpanel p{margin:4px 0;font-weight:700}#vpanel .vg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 @media(max-width:420px){#bbar{gap:4px;padding-left:4px;padding-right:4px}#bbar>button{padding:8px 6px;font-size:13px}}
-#bHist{position:relative}#bHist.dot::after{content:"";position:absolute;top:-4px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff2d2d;border:2px solid #fff}
+#bSave{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:9;font-size:13px;background:var(--panel)}body.bat #bSave{display:none}
+#qmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#000a;padding:12px}#qmodal .box{width:min(440px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:14px;box-shadow:0 0 24px #3ddc8466}#qmodal h2{margin:0 0 6px;font:800 1.3rem ui-monospace,Menlo,Consolas,monospace;color:var(--hi)}#qmodal p{margin:4px 0;font-size:13px}
+.qi{border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.qi.done{border-color:#f5c542}.qi.got{opacity:.55}.qi b{font-size:14px}.qb{height:8px;background:#0d2418;border-radius:4px;overflow:hidden;margin:6px 0}.qb>i{display:block;height:100%;background:var(--hi)}.qi .row{margin:4px 0 0}
+#bSearch{position:relative}#bSearch.dot::after,#bHist{position:relative}#bHist.dot::after{content:"";position:absolute;top:-4px;right:-2px;width:12px;height:12px;border-radius:50%;background:#ff2d2d;border:2px solid #fff}
 #dpanel{position:fixed;left:8px;right:8px;max-width:520px;margin:auto;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:10;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:8px}#dpanel[hidden]{display:none}
 
 #bReset{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:9;font-size:13px;background:var(--panel)}body.bat #bReset{display:none}
@@ -103,7 +106,7 @@ body:not(.bat) #btimer{display:none}body.warn #btimer{border-color:#ff4d4d;color
 <p id="help"></p>
 <div id="notes"></div><div id="cbox"></div>
 </main>
-<div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="vbar" style="position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);height:10px;background:#1a1a1a;border:1px solid #a855f7;border-radius:5px;z-index:6;display:none;overflow:hidden"><div id="vfill" style="height:100%;width:0%;background:linear-gradient(90deg,#a855f7,#c084fc);transition:width .3s"></div></div><div id="dpanel" hidden></div><button id="bReset">♻ Reset</button><button id="bCollect">💰 Collect all</button>
+<div id="spanel" hidden></div><div id="hpanel" hidden></div><div id="vbar" style="position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);height:10px;background:#1a1a1a;border:1px solid #a855f7;border-radius:5px;z-index:6;display:none;overflow:hidden"><div id="vfill" style="height:100%;width:0%;background:linear-gradient(90deg,#a855f7,#c084fc);transition:width .3s"></div></div><div id="dpanel" hidden></div><button id="bReset">♻ Reset</button><button id="bCollect">💰 Collect all</button><button id="bSave">💾 Save</button>
 <div id="bsheet"><div id="bbar"><button id="bSearch">🔍 Search</button><div id="bhandle" role="button" tabindex="0" aria-label="Build menu"><span class="grab"></span><b>🔨 Build</b></div><button id="bHist">📜 History</button><button id="bVirus" aria-expanded="false">🦠 Virus</button></div><div id="vpanel" hidden></div><div id="bpanel" hidden></div></div>
 <div id="auth"><div class="box"><h1>Network Siege</h1><p>Create an account to play, or log in to continue. Your progress is saved to your account. No email needed.</p>
 <input id="aname" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username">
@@ -781,13 +784,16 @@ async function end(gave){
  const attach=()=>rpc("vg_replay",{p_token:token,p_victim:B.p.id,p_replay:rec}).catch(()=>{});
  if(live&&!win)await rpc("vg_fail",{p_token:token,p_victim:B.p.id,p_cost:spentCost(B)}).then(attach).catch(()=>{});let t=`Attack over: ${score(B)}. `,stolen=0;
  let coins=0;
- if(live){const got=Object.keys(B.pts||{}).length,log=fixU(S.units).claimed=S.units.claimed||{},key=B.p.id+":"+B.p.version;
-  coins=Math.max(0,got-(log[key]||0)); /* each point pays once per version of their base, so retrying cannot farm it */
-  if(coins){log[key]=got;S.units.crypto+=coins;t+=`You got ${coins} crypto. `}}
+ if(live){const got=Math.min(3,Object.keys(B.pts||{}).length),log=fixU(S.units).claimed=S.units.claimed||{},key=String(B.p.id);
+  /* one base can pay 3 crypto in total, however many times you attack it or however often its owner rebuilds it (old per-version records count too) */
+  const prior=Math.min(3,Math.max(log[key]||0,...Object.keys(log).filter(k=>k.startsWith(key+":")).map(k=>log[k]||0)));
+  coins=Math.max(0,got-prior);
+  if(coins){log[key]=prior+coins;S.units.crypto+=coins;t+=`You got ${coins} crypto. `}else if(prior>=3)t+="This base already paid its 3 crypto. "}
  if(B.p.id!="bot"){await syncNow();const farm=live&&B.loot&&!B.loot.practice?Math.floor(B.loot.got.reduce((a,c)=>a+c,0)):0; /* money drained from the Databases and Farms you controlled */
   if(win)try{const a=await rpc("vg_raid",{p_token:token,p_victim:B.p.id,p_version:B.p.version,p_cost:spentCost(B)});t+=`You stole $${a}.`;stolen=a;await attach()}catch(e){t+=e.message+" ";if(farm){pay(farm);stolen=farm;t+=`You still earned $${farm} from the farms you controlled.`}}
   else if(farm){pay(farm);stolen=farm;t+=`You earned $${farm} from the farms you controlled.`}
   await load()}
+ if(live)try{questEnd({win,pts:rec.points,stolen,coins,spent:spentCost(B)})}catch(e){}
  (S.myAttacks=S.myAttacks||[]).unshift({t:Date.now(),name:B.p.name,won:win,amount:stolen,points:rec.points,gaveUp:rec.gaveUp,left:rec.left,spent:B.sp||{},replay:rec});S.myAttacks.length=Math.min(S.myAttacks.length,20);
  keep();draw();say(t);
  resultModal({win,coins,gaveUp:!!gave&&!win,name:B.p.name,pts:B.pts,stolen,spent:B.sp||{},practice:B.p.id=="bot",lv:B.lv,left:rec.left,note:t.includes("You stole")?"":t.replace(/^Attack over:[^.]*\.\s*/,""),target:B.p.id!="bot"&&token?B.p:null});
@@ -1211,6 +1217,7 @@ function buildSearch(){
  const sec=(t,...kids)=>{const d=document.createElement("div"),h=document.createElement("h3");d.className="ssec";h.textContent=t;d.append(h,...kids);sp.append(d);return d};
  const top=document.createElement("div"),h=document.createElement("h2");top.className="row";h.textContent="Search";h.style.margin="0 auto 0 0";top.append(h,btn("✕ Close",()=>{sp.hidden=true}));sp.append(top);
  const note=(t)=>{const e=document.createElement("p");e.textContent=t;return e};
+if(typeof questNodes=="function"){const qn=questNodes(buildSearch);if(qn)sec("🎯 Daily quests",...qn).classList.add("qs")}
  sec("Practice",note("Watch a bot attack a copy of your base. Your money, buildings and viruses are safe."),simRow);
  const box=document.createElement("div");box.className="res";
  sec("Find players",note(`Pay $${SEARCH_COST} to find ${found_n()} players to attack (2 for each Internet you have, up to 4 Internets). You have $${Math.floor(S.money)}.`),btn(`Search ${found_n()} players ($${SEARCH_COST})`,()=>searchPlayers(box)),box);
@@ -1419,5 +1426,94 @@ setInterval(async()=>{const show=isAIAcct();$("aip").hidden=!show;$("aip").class
  if(aiTried||AI.on)return;aiTried=true;
  /* resume after a reload, only if the model is already downloaded (a download needs a tap) */
  try{if(localStorage.getItem("ns_ai")&&aiKey())aiStart()}catch(e){}},1000);
+</script>
+
+<script>
+/* ===== Daily crypto quests: each finished quest pays 1 crypto; a new set every day; rerolling costs a lot of money ===== */
+const QREWARD=1,QBASE=100000,QCOUNT=3; /* refresh price: $100,000, doubling every refresh today */
+const QD={
+ win3:{t:"Take full control of 3 bases",goal:3,ev:"win"},
+ earn10k:{t:"Earn $10,000 from raids",goal:10000,ev:"money",$:1},
+ atk3:{t:"Attack other players 3 times",goal:3,ev:"atk"},
+ atk5:{t:"Attack other players 5 times",goal:5,ev:"atk"},
+ pts6:{t:"Score 6 control points in attacks",goal:6,ev:"pts"},
+ pts9:{t:"Score 9 control points in attacks",goal:9,ev:"pts"},
+ win5:{t:"Take full control of 5 bases",goal:5,ev:"win"},
+ earn5k:{t:"Earn $5,000 from raids",goal:5000,ev:"money",$:1},
+ big3k:{t:"Steal $3,000 or more in one raid",goal:3000,ev:"single",$:1},
+ coin3:{t:"Earn 3 crypto from attacks",goal:3,ev:"coin"},
+ spend2k:{t:"Spend $2,000 on viruses while attacking other bases",goal:2000,ev:"spend",$:1},
+ spend4k:{t:"Spend $4,000 on viruses while attacking other bases",goal:4000,ev:"spend",$:1}
+};
+const qDay=()=>new Date().toLocaleDateString("en-CA"),qOk=x=>QD[x.id]&&x.p>=QD[x.id].goal,qFmt=(d,n)=>d.$?"$"+Math.floor(n).toLocaleString():String(Math.floor(n));
+const qPick=ex=>{const pool=Object.keys(QD).filter(k=>!ex.includes(k));return pool[Math.floor(Math.random()*pool.length)]},qMake=id=>({id,p:0,c:0});
+function qState(){
+ if(!token||!synced)return null;
+ const u=fixU(S.units);let q=u.q;const d=qDay();
+ if(!q||q.day!==d){
+  let back=0;if(q)for(const x of q.list)if(qOk(x)&&!x.c)back++; /* finished but not claimed yesterday: paid out now */
+  if(back)u.crypto+=back;
+  const ids=["win3","earn10k","spend2k"];
+  q=u.q={day:d,list:ids.map(qMake),re:0};keep();
+  if(back)say("New daily quests. You got "+back+" crypto for yesterday's finished quests.")}
+ if(q.list.length!==QCOUNT){q.list=[...q.list.slice(0,2),qMake("spend2k")].slice(0,QCOUNT);keep()} /* older 4-quest saves */
+ return q}
+function questEvent(ev,n){const q=qState();if(!q||!(n>0))return;let ch=false;
+ for(const x of q.list){const d=QD[x.id];if(!d||d.ev!==ev||x.c)continue;const was=x.p;x.p=ev=="single"?Math.min(d.goal,Math.max(x.p,n)):Math.min(d.goal,x.p+n);if(x.p!=was)ch=true}
+ if(ch){keep();qDot()}}
+function questEnd(o){if(o.pts>=1)questEvent("atk",1);questEvent("pts",o.pts||0);if(o.win)questEvent("win",1);if(o.stolen>0){questEvent("money",o.stolen);questEvent("single",o.stolen)}if(o.coins)questEvent("coin",o.coins);if(o.spent>0)questEvent("spend",o.spent)}
+const qCost=q=>Math.floor(QBASE*Math.pow(2,q.re));
+function qDot(){const q=qState();$("bSearch").classList.toggle("dot",!!q&&q.list.some(x=>qOk(x)&&!x.c))}
+function qClaim(x,again){const q=qState();if(!q||x.c||!qOk(x))return;x.c=1;fixU(S.units).crypto+=QREWARD;keep();sync();say("Quest done: +"+QREWARD+" crypto.");qDot();again()}
+function qRefresh(again){const q=qState();if(!q||battle)return;const c=qCost(q);
+ if(S.money<c)return say("Refreshing the quests needs $"+c.toLocaleString()+".");
+ let back=0;for(const x of q.list)if(qOk(x)&&!x.c)back++; /* finished quests are paid before they are replaced */
+ if(back)fixU(S.units).crypto+=back;
+ pay(-c);q.re++;const ids=[];while(ids.length<QCOUNT)ids.push(qPick(ids));q.list=ids.map(qMake);
+ keep();sync();draw();qDot();say("All "+QCOUNT+" quests refreshed for $"+c.toLocaleString()+(back?" (+"+back+" crypto for finished ones)":"")+".");again()}
+function openQuests(){
+ if(battle)return;if(!token)return say("Log in to do daily quests.");if(!qState())return say("Still connecting. Try again in a moment.");
+ $("qmodal")?.remove();const W=document.createElement("div");W.id="qmodal";const bx=document.createElement("div");bx.className="box";W.append(bx);
+ W.addEventListener("pointerdown",e=>{if(e.target===W)W.remove()});
+ const paint=()=>{const q=qState();if(!q)return W.remove();bx.textContent="";
+  const h=document.createElement("h2");h.textContent="🎯 Daily quests";bx.append(h);
+  const left=new Date(new Date().setHours(24,0,0,0))-Date.now(),info=document.createElement("p");info.textContent="Each finished quest gives "+QREWARD+" crypto. New quests in "+Math.floor(left/36e5)+"h "+Math.floor(left%36e5/6e4)+"m.";bx.append(info);
+  for(const x of q.list){const d=QD[x.id],done=qOk(x),it=document.createElement("div");it.className="qi"+(x.c?" got":done?" done":"");
+   const t=document.createElement("b");t.textContent=d.t;const bar=document.createElement("div");bar.className="qb";const f=document.createElement("i");f.style.width=Math.round(100*x.p/d.goal)+"%";bar.append(f);
+   const pr=document.createElement("small");pr.textContent=qFmt(d,x.p)+" / "+qFmt(d,d.goal);it.append(t,bar,pr);
+   const r=document.createElement("div");r.className="row";
+   if(x.c){const p=document.createElement("span");p.textContent="✓ Claimed";r.append(p)}
+   else if(done)r.append(btn("Claim "+QREWARD+" crypto",()=>qClaim(x,paint),true));
+   else{const p=document.createElement("span");p.style.opacity=".7";p.textContent="In progress";r.append(p)}
+   it.append(r);bx.append(it)}
+  const n=document.createElement("p");n.style.opacity=".75";n.textContent="Refreshing replaces all "+QCOUNT+" quests (finished ones are paid first). The price is $"+qCost(q).toLocaleString()+" now and doubles with every refresh today. Attack other players to make progress.";bx.append(n);
+  const r2=document.createElement("div");r2.className="row";const c=qCost(q);let armed=false;
+  const rf=btn("🔄 Refresh all "+QCOUNT+" · $"+c.toLocaleString(),()=>{if(!armed){armed=true;rf.textContent="Tap again to spend $"+c.toLocaleString();setTimeout(()=>{armed=false;if(rf.isConnected)rf.textContent="🔄 Refresh all "+QCOUNT+" · $"+c.toLocaleString()},4000);return}qRefresh(paint)});rf.disabled=S.money<c;
+  r2.append(rf,btn("Close",()=>W.remove()));bx.append(r2)};
+ paint();document.body.append(W)}
+/* Save button: sends money, viruses, crypto, quests and (when every building is wired) the base to the account */
+async function saveProgress(){
+ const el=$("bSave");if(battle)return say("Finish the attack first, then save.");
+ keep0();if(!token)return say("Saved on this device. Log in to save to your account.");
+ if(!synced)return say("Still connecting. Try again in a moment.");
+ el.disabled=true;el.textContent="💾 Saving…";
+ try{const p=problem(),b=p?null:base0(),bad=()=>uSig()!=S.syncedU||Math.round(delta)||(b&&sigOf(b)!=S.syncedSig);
+  await sync(b);if(bad()){await new Promise(r=>setTimeout(r,800));await sync(b)}
+  if(bad())say("Could not save. Check your connection and try again.");
+  else say(p?"Progress saved (money, viruses, crypto, quests). Base layout not saved: "+p:"Progress saved: base, money, viruses, crypto and quests.")}
+ finally{el.disabled=false;el.textContent="💾 Save"}}
+$("bSave").onclick=saveProgress;
+/* quest list for the Search menu: progress, Claim, and Refresh all */
+function questNodes(again){const q=qState();if(!q)return null;const out=[],mk=(t,st)=>{const e=document.createElement("p");e.textContent=t;if(st)e.style.cssText=st;return e};
+ out.push(mk("Each finished quest gives "+QREWARD+" crypto. Resets daily.","opacity:.75;font-size:12px"));
+ for(const x of q.list){const d=QD[x.id],done=qOk(x),it=document.createElement("div");it.className="qi"+(x.c?" got":done?" done":"");
+  const t=document.createElement("b");t.textContent=(x.c?"✓ ":done?"⭐ ":"")+d.t;const bar=document.createElement("div");bar.className="qb";const f=document.createElement("i");f.style.width=Math.round(100*x.p/d.goal)+"%";bar.append(f);
+  const pr=document.createElement("small");pr.textContent=qFmt(d,x.p)+" / "+qFmt(d,d.goal);it.append(t,bar,pr);
+  if(done&&!x.c){const r=document.createElement("div");r.className="row";r.append(btn("Claim +"+QREWARD+" crypto",()=>qClaim(x,again),true));it.append(r)}
+  out.push(it)}
+ const c=qCost(q);let armed=false;
+ const rf=btn("🔄 Refresh all "+QCOUNT+" · $"+c.toLocaleString(),()=>{if(!armed){armed=true;rf.textContent="Tap again to spend $"+c.toLocaleString();setTimeout(()=>{armed=false;if(rf.isConnected)rf.textContent="🔄 Refresh all "+QCOUNT+" · $"+c.toLocaleString()},4000);return}qRefresh(again)});rf.disabled=S.money<c;rf.style.marginTop="4px";
+ out.push(rf,mk("Refreshing replaces all "+QCOUNT+" quests (finished ones are paid first). The price doubles with every refresh today.","opacity:.7;font-size:12px"));return out}
+setInterval(()=>{if(!battle)qDot()},3000);
 </script>
 </body></html>
