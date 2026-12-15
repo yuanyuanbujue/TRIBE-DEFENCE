@@ -401,7 +401,7 @@ function close(){$("menu").hidden=true;sel=null;infoUI=null;upBtn=null}
 const ABOUT={guard:"Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building.",core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",upg:"Upgrades a whole virus type, up to level 15. Its own level makes upgrades cheaper.",vbank:"Stores 10 viruses.",mbank:"Adds $500 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.",gen:"Makes money. Tap it to collect. Holds less loot than a Database when raided.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away.",cannon:"Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.",detector:"Watches for stealth viruses. If an Access is within 7 wires, the attacker gets detected and stealth ends. It also makes the attacker's visibility fill faster. A captured or switched-off Scanner sees nothing.",door:"Locked: it blocks 80% of laser and gun damage (up to 94% at level 10). Only a Decrypter virus can break the lock."};
 const map=$("map");
 /* camera: the map is endless; drag empty space to move the view */
-const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=150;
+const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=190;
 function viewSize(){const w=720/cam.z,r=map.clientWidth?map.clientHeight/map.clientWidth:.83;return{w,h:w*r}}
 function applyCam(){const v=viewSize(),k=map.clientWidth?map.clientWidth/v.w:1;map.setAttribute("viewBox",`${cam.x} ${cam.y} ${v.w} ${v.h}`);
  const g=36*k,ox=-cam.x*k,oy=-cam.y*k;map.style.backgroundSize=`${g}px ${g}px,${g}px ${g}px,100% 100%`;map.style.backgroundPosition=`${ox}px ${oy}px,${ox}px ${oy}px,0 0`}
@@ -429,23 +429,24 @@ function tether(i){const B=S.base.b,seen=new Set([i]),q=[i];
  while(q.length){const a=q.shift();for(const j of links(a,S.base)){if(seen.has(j))continue;const A=B[a],C=B[j],dx=C.x-A.x,dy=C.y-A.y,d=Math.hypot(dx,dy);
   if(d>MAXLEN){C.x=Math.round(A.x+dx/d*MAXLEN);C.y=Math.round(A.y+dy/d*MAXLEN)}seen.add(j);q.push(j)}}}
 /* buildings never refuse to fit: overlapping ones are shoved apart (the one you are holding or placing stays put) */
-function resolve(pin=-1){const B=S.base.b;
+function resolve(pin=-1,fixed=null){const B=S.base.b;
  for(let it=0;it<60;it++){let moved=false;
-  for(let a=0;a<B.length;a++)for(let c=a+1;c<B.length;c++){const A=B[a],C=B[c],dx=C.x-A.x,dy=C.y-A.y,ox=62-Math.abs(dx),oy=66-Math.abs(dy);if(ox<=0||oy<=0)continue;
+  for(let a=0;a<B.length;a++)for(let c=a+1;c<B.length;c++){const A=B[a],C=B[c],dx=C.x-A.x,dy=C.y-A.y,ox=60-Math.abs(dx),oy=64-Math.abs(dy);if(ox<=0||oy<=0)continue;
+   const fxa=fixed&&fixed.has(a),fxc=fixed&&fixed.has(c);if(fxa&&fxc)continue;
    const sg=(v,k)=>v>0?1:v<0?-1:((a+c+k)%2?1:-1);let px=0,py=0;
    if(ox<oy)px=sg(dx,0)*(ox+.5);else py=sg(dy,1)*(oy+.5);
-   const fa=a==pin?0:c==pin?1:.5,fc=c==pin?0:a==pin?1:.5;
+   const fa=fxa?0:fxc?1:a==pin?0:c==pin?1:.5,fc=fxc?0:fxa?1:c==pin?0:a==pin?1:.5;
    A.x-=px*fa;A.y-=py*fa;C.x+=px*fc;C.y+=py*fc;moved=true}
   if(!moved)break}
  for(const b of B){b.x=Math.round(b.x);b.y=Math.round(b.y)}}
 /* spread force: wired buildings push each other away, and others keep some room too. The Core stays put. */
 let spreadSig="";
 function spread(){if(battle||press||deploying||(token&&!synced)||layoutSig(S.base)==spreadSig)return;
- const B=S.base.b,L=S.base.l,want=Math.min(130,MAXLEN*.85),wired=new Set(L.flatMap(([a,c])=>[a+","+c,c+","+a]));
+ const B=S.base.b,L=S.base.l,want=Math.min(80,MAXLEN*.85),wired=new Set(L.flatMap(([a,c])=>[a+","+c,c+","+a]));
  for(let it=0;it<60;it++){const f=B.map(()=>[0,0]);let most=0;
   for(let a=0;a<B.length;a++)for(let c=a+1;c<B.length;c++){const dx=B[c].x-B[a].x,dy=B[c].y-B[a].y,d=Math.hypot(dx,dy)||1,
-   gap=(wired.has(a+","+c)?want:want*.8)-d;if(gap<=2)continue;
-   const x=dx/d*gap*.1,y=dy/d*gap*.1;f[a][0]-=x;f[a][1]-=y;f[c][0]+=x;f[c][1]+=y}
+   gap=(wired.has(a+","+c)?want:0)-d;if(gap<=2)continue; /* only wired buildings push each other, and gently; unconnected ones never move */
+   const x=dx/d*gap*.04,y=dy/d*gap*.04;f[a][0]-=x;f[a][1]-=y;f[c][0]+=x;f[c][1]+=y}
   B.forEach((b,i)=>{if(!i)return;const m=Math.hypot(...f[i]),k=m>8?8/m:1;b.x+=f[i][0]*k;b.y+=f[i][1]*k;most=Math.max(most,m)});
   tether(0);if(most<.6)break}
  resolve(0);spreadSig=layoutSig(S.base);keep();draw()}
@@ -471,7 +472,12 @@ map.onpointermove=e=>{
  if(press.mode=="wire"||!press.from)return;const p=point(e),dx=p.x-press.p.x,dy=p.y-press.p.y;
  if(press.mode=="tap"&&Math.hypot(dx,dy)<8)return;
  clearTimeout(press.timer);press.mode="drag";close();
- restoreBase(press.snap);const b=S.base.b[press.i];b.x=press.from.x+dx;b.y=press.from.y+dy;tether(press.i);resolve(press.i);sel=press.i;drawSoon();
+ restoreBase(press.snap);const b=S.base.b[press.i];let nx=press.from.x+dx,ny=press.from.y+dy;
+  /* wires are a leash, not a pull: the held building stops at the longest wire length from each building it is wired to, and nothing else moves */
+  for(let k=0;k<4;k++)for(const j of links(press.i,S.base)){const o=press.snap[j],ex=nx-o.x,ey=ny-o.y,dd=Math.hypot(ex,ey);if(dd>MAXLEN){nx=o.x+ex/dd*MAXLEN;ny=o.y+ey/dd*MAXLEN}}
+  b.x=Math.round(nx);b.y=Math.round(ny);
+  {const fx=new Set();S.base.b.forEach((q,k)=>{if(k!=press.i)fx.add(k)});resolve(-1,fx)} /* every other building stays exactly where it is */
+  sel=press.i;drawSoon();
 };
 map.onpointerup=e=>{
  if(!press)return;const {i,mode,from,timer,snap}=press,p=point(e),j=hit(p);clearTimeout(timer);press=null;
@@ -1042,7 +1048,7 @@ $("histBtn").onclick=async()=>{
 };
 /* ---- Build dock: deploy a building at the middle of the screen and push neighbours away smoothly ---- */
 let CX=360,CY=300,deploying=false,offs=null;
-const hits=(a,b)=>Math.abs(a.x-b.x)<64&&Math.abs(a.y-b.y)<68;
+const hits=(a,b)=>Math.abs(a.x-b.x)<60&&Math.abs(a.y-b.y)<64;
 const inMap=(x,y)=>Math.abs(x-CX)<=328&&Math.abs(y-CY)<=266; /* room around the spot being built on */
 function nearFree(b,settled){
  if(!offs){offs=[];for(let dx=-360;dx<=360;dx+=6)for(let dy=-300;dy<=300;dy+=6)offs.push([dx,dy,dx*dx+dy*dy]);offs.sort((a,c)=>a[2]-c[2])}
