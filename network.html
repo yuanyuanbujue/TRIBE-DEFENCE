@@ -194,11 +194,15 @@ const uSig=()=>JSON.stringify(S.units);
 const sigOf=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y,x.lv||1,x.up||0,!!x.at]))+JSON.stringify(b.l)+(b.b.some(x=>x.tr)?JSON.stringify(b.b.map(x=>x.tr?x.tr.k+x.tr.l:0)):""),layoutSig=b=>JSON.stringify(b.b.map(x=>[x.t,x.x,x.y]))+JSON.stringify(b.l);
 const base0=()=>({b:S.base.b.map(b=>({t:b.t,x:b.x,y:b.y,lv:b.lv||1,up:b.up||0,...(b.tr?{tr:b.tr}:{}),...(b.t=="gen"?{s:b.s||0,at:b.at||Date.now()}:{})})),l:S.base.l});
 /* progress lives in the account: save shortly after every change (base only when fully connected; money always) */
-function autoSave(){if(!token||battle||!synced)return;clearTimeout(asT);asT=setTimeout(()=>{if(!token||battle)return;const b=problem()?null:base0(),dirty=b&&sigOf(b)!=S.syncedSig;if(!dirty&&!Math.round(delta)&&uSig()==S.syncedU)return;sync(b)},600)}
+function autoSave(){if(!token||battle||!synced)return;clearTimeout(asT);asT=setTimeout(()=>{if(!token||battle)return;const b=problem()?null:base0(),dirty=b&&sigOf(b)!=S.syncedSig;if(dirty)S.dirty=true;if(!dirty&&!Math.round(delta)&&uSig()==S.syncedU)return;sync(b)},600)}
 /* last chance when the tab closes or goes to the background */
 function flush(){if(!token||battle||!synced)return;const b=problem()?null:base0(),d=Math.round(delta);if(!(b&&sigOf(b)!=S.syncedSig)&&!d&&uSig()==S.syncedU)return;delta-=d;saveDelta();const us=uSig();
- try{fetch(API+"vg_sync",{method:"POST",keepalive:true,headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_delta:d,p_base:b,p_units:S.units})}).then(r=>{if(r.ok){if(b)S.syncedSig=sigOf(b);S.syncedU=us;keep0()}else{delta+=d;saveDelta()}}).catch(()=>{delta+=d;saveDelta()})}catch(e){delta+=d;saveDelta()}}
+ try{fetch(API+"vg_sync",{method:"POST",keepalive:true,headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_delta:d,p_base:b,p_units:S.units})}).then(r=>{if(r.ok){if(b){S.syncedSig=sigOf(b);S.dirty=false}S.syncedU=us;keep0()}else{delta+=d;saveDelta()}}).catch(()=>{delta+=d;saveDelta()})}catch(e){delta+=d;saveDelta()}}
 addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+/* coming back to the tab: throw away the local copy and reload the base from the server (not from localStorage) */
+let rbBusy=false;
+async function reloadBase(){if(!token||battle||!synced||rbBusy)return;rbBusy=true;try{clearTimeout(asT);if(S.dirty&&!problem())await sync(base0());await syncing;const d=await rpc("vg_state",{p_token:token});if(battle||!d||!d.me||!d.me.base)return;S.base=fix(d.me.base);S.money=d.me.money+delta;S.units=fixU(d.me.units||S.units);S.syncedSig=sigOf(S.base);S.syncedU=uSig();S.notes=d.players.find(p=>p.id==d.me.id)?.comments||S.notes;players=d.players.filter(p=>p.id!=d.me.id);sel=null;wire=null;keep0();draw()}catch(e){}finally{rbBusy=false}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)reloadBase()});addEventListener("pageshow",()=>reloadBase());addEventListener("focus",()=>reloadBase());addEventListener("online",()=>reloadBase());
 const keep0=()=>{try{localStorage.setItem("ns",JSON.stringify(S))}catch(e){}};
 const keep=()=>{keep0();autoSave()};
 const say=t=>$("msg").textContent=t;
@@ -213,10 +217,10 @@ function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j o
 const API="https://farllapssoxgtsjwztua.supabase.co/rest/v1/rpc/",KEY="sb_publishable_ZwWR75oDatfWJW3Y-hac2Q_nis8Puz6";
 async function rpc(fn,a,ka){const r=await fetch(API+fn,{method:"POST",keepalive:!!ka,headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(a)});const t=await r.text(),j=t?JSON.parse(t):null;if(!r.ok)throw Error(j?.code=="23505"?(fn=="vg_comment"?"The server refused another comment on this base (database rule: one comment per player). See the SQL fix.":"That is already taken or done."):j?.message||"Request failed");return j}
 let syncing=Promise.resolve();
-function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;saveDelta();const us=uSig();try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units},true);if(base)S.syncedSig=sigOf(base);S.syncedU=us;keep0()}catch(e){delta+=d;saveDelta();say(e.message)}})}
+function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;saveDelta();const us=uSig();try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units},true);if(base){S.syncedSig=sigOf(base);S.dirty=false}S.syncedU=us;keep0()}catch(e){delta+=d;saveDelta();say(e.message)}})}
 /* save now, and try once more if the account did not take it */
 async function syncNow(){await sync();if(token&&(uSig()!=S.syncedU||Math.round(delta))){await new Promise(r=>setTimeout(r,800));await sync()}}
-async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await(synced?sync():syncing);const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig,localU=S.owner===token&&S.syncedU!=null&&uSig()!=S.syncedU;
+async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await(synced?sync():syncing);const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.dirty===true&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig,localU=S.owner===token&&S.syncedU!=null&&uSig()!=S.syncedU;
  if(!d.me.base)await sync(base0());
  else if(!synced){if(mine){if(!problem())await sync(base0());else say("Your latest base changes are not saved online yet. Wire every building to the Core to save them.")}
   else{S.base=fix(d.me.base);if(!localU){S.units=fixU(d.me.units||S.units);S.syncedU=uSig()}S.syncedSig=sigOf(S.base)}}
@@ -312,7 +316,7 @@ function draw0(){
    if(rB.has(i)&&!srcB.has(i))g.append(ov("#22d3ee",-8,3));
    if(srcS.has(i)||srcB.has(i)){const sc=srcS.has(i),hot=seeing.has(i),c=hot?"#ff4d4d":sc?"#4ade80":"#22d3ee",ring=el("circle",{cx:0,cy:-4,r:40,fill:"none",stroke:c,"stroke-width":3,opacity:.9,"pointer-events":"none"});
     ring.append(el("animate",{attributeName:"r",values:"36;44;36",dur:hot?".6s":"2s",repeatCount:"indefinite"}));g.append(ring,
-     el("text",{y:-48,style:`fill:${c};font-size:11px;font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke`,"pointer-events":"none"},hot?"DETECTING!":sc?"SCAN RANGE 7":"HEAL RANGE 4"))}}
+     el("text",{y:-48,style:`fill:${c};font-size:11px;font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke`,"pointer-events":"none"},hot?"DETECTING!":sc?"SCAN RANGE 3":"HEAL RANGE 4"))}}
   if(B&&n.gs>0)g.append(el("rect",{x:-28,y:-42,width:56,height:5,fill:"#17213a","pointer-events":"none"}),el("rect",{x:-28,y:-42,width:56*Math.min(1,n.gs/(n.gsMax||1)),height:5,fill:"#38bdf8","pointer-events":"none"}),el("circle",{cx:0,cy:-4,r:38,fill:"none",stroke:"#38bdf8","stroke-width":2.5,"stroke-dasharray":"3 3",opacity:.85,"pointer-events":"none"}),el("text",{y:-45,style:"fill:#38bdf8;font-size:11px;stroke:#000;stroke-width:3;paint-order:stroke;font-weight:700","pointer-events":"none"},"guard "+Math.ceil(n.gs)));
   if(B&&B.loot&&B.loot.share[i]){const sh=B.loot.share[i],gt=B.loot.got[i],c=b.t==="mbank"?"#3ddc84":"#e6c84a";
    g.append(el("rect",{x:-30,y:36,width:60,height:6,rx:3,fill:"#111",stroke:c,"stroke-width":1,"pointer-events":"none"}),el("rect",{x:-30,y:36,width:60*Math.min(1,gt/sh),height:6,rx:3,fill:c,"pointer-events":"none"}),
