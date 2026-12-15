@@ -356,11 +356,11 @@ function upAll(){if(battle)return;if(token&&problem())return say("Wire every bui
  for(const i of q.pick)startUp(i);say(`Upgrading ${q.pick.length} buildings for $${q.cost}.`+(q.pick.length<q.all?` Not enough money for the other ${q.all-q.pick.length}.`:""))}
 function allLabel(el){const q=upPlan(),t=!q.all?"Nothing to upgrade":!q.pick.length?"⬆ Upgrade all (need money)":`⬆ Upgrade all (${q.pick.length}) $${q.cost}`;if(el.textContent!=t)el.textContent=t;el.disabled=!q.pick.length}
 function upLabel(){const us=upBtn;if(!us||$("menu").hidden)return;for(const u of us){if(u.all){allLabel(u.el);continue}const b=S.base.b[u.i];if(!b)continue;const L=blv(b),busy=upping(b),max=L>=bmaxOf(b),cost=upCost(b.t,L),cr=S.units.crypto||0;
- if(u.fast){const t=max?"":`⚡ Instant upgrade · 1 crypto (you have ${cr})`;if(u.el.textContent!=t)u.el.textContent=t;u.el.style.display=max?"none":"block";u.el.disabled=cr<1||(!busy&&S.money<cost);continue}
+ if(u.fast){const t=busy?`⚡ Instant upgrade: skip the wait · 1 crypto (you have ${cr})`:"";if(u.el.textContent!=t)u.el.textContent=t;u.el.style.display=busy?"block":"none";u.el.disabled=cr<1;continue}
  const t=busy?`⏳ Upgrading ${mmss(b.up-Date.now())}`:max?(b.t=="core"?"⭐ 1 star Core":"Max level"):`⬆ ${b.t=="core"?"⭐ Core to 1 star":"Upgrade"} $${cost} · ${mmss(upSecs(L,b.t)*1000)}`;
  if(u.el.textContent!=t)u.el.textContent=t;u.el.disabled=busy||max||S.money<cost}}
 function instantUp(i){const b=S.base.b[i];if(!b||battle)return;if((S.units.crypto||0)<1)return say("You need 1 crypto for an instant upgrade.");
- if(!upping(b)){startUp(i);if(!upping(b))return}
+ if(!upping(b))return say("Start an upgrade first, then spend 1 crypto to skip its waiting time.");
  S.units.crypto--;b.up=Date.now()-1;finishUps();keep();sync();draw();renderInfo(true)}
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60)%60,h=Math.floor(s/3600);return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s%60).padStart(2,"0")};
 const bstat=(t,L)=>[["HP",hpAt(t,L)],...(BSTAT[t]?BSTAT[t](L):[])];
