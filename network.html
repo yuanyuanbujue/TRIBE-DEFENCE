@@ -106,7 +106,7 @@ input,textarea{font-size:16px}
 <script>
 /* shows any script error on screen so a dead button can be diagnosed */
 (function(){function show(m){let b=document.getElementById("errbar");if(!b){b=document.createElement("div");b.id="errbar";b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7f1616;color:#fff;font:12px/1.4 monospace;padding:6px 10px;white-space:pre-wrap;max-height:30vh;overflow:auto";document.body.append(b)}b.textContent="Error: "+m}
-addEventListener("error",e=>show((e.message||"")+(e.lineno?" (line "+e.lineno+")":"")));addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason)))})();
+addEventListener("error",e=>{if(/ResizeObserver loop/.test(e.message||"")){e.stopImmediatePropagation();return} /* harmless browser notice, not a bug */show((e.message||"")+(e.lineno?" (line "+e.lineno+")":""))});addEventListener("unhandledrejection",e=>show(String(e.reason&&e.reason.message||e.reason)))})();
 </script>
 <script>
 const $=i=>document.getElementById(i);
