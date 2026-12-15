@@ -1453,12 +1453,15 @@ function aiMoves(){const B=battle,o=[],weight={decrypter:100,spread:85,laser:80,
     if(!prot&&B.u.protector>=1&&(shs.length>=2||B.u.shield<1))put("protector",126)}
   }else if(t!="net"&&filled(n)<n.slots){
    for(const v of ["shield","protector"])if(B.u[v]>=1&&!n.v.some(x=>x.t==v))put(v,v=="shield"?70:75-filled(n)*8)}
+  /* Right-sizing: more attack viruses than enemy buildings wired to this one (e.g. 2 viruses vs 1 foe) -> remove the extra one and put a Blaster in its place */
+  {const atk=n.v.filter(x=>["laser","gun","spread"].includes(x.t)&&!(x.wait>0));
+   if(foes.length>=1&&atk.length>foes.length&&B.u.blaster>=1&&!(fort&&!B.aiFort[i]))o.push({score:145,label:"Remove "+nm(atk[atk.length-1].t)+" from "+T[t][0]+" #"+i+" ("+foes.length+" enemy left, swap to Blaster)",run(){if(battle!==B)return;B.pick=i;cancelAt(atk[atk.length-1]);(B.aiSwap=B.aiSwap||{})[i]=true;B.pick=sel=null;draw()}})}
   if(filled(n)>=n.slots)return;
   const building=fort&&((!B.aiFort[i])||(prot&&!up)); /* still building the fort: no attack viruses yet */
   for(const v in weight){if(!(B.u[v]>=1))continue;
    if(v=="kraken"){if(t!="net"||n.v.some(x=>x.t=="kraken"))continue}
    else if(!foes.length||building||(v=="decrypter"&&!foes.some(j=>B.n[j].lock)))continue;
-   const sc=weight[v]-filled(n)*8-cnt(v)*5+(v=="shocker"?foes.length*3:0);
+   const sc=weight[v]-filled(n)*8-cnt(v)*5+(v=="shocker"?foes.length*3:0)+(v=="blaster"&&B.aiSwap&&B.aiSwap[i]?40:0);
    o.push({score:sc,label:"Put "+nm(v)+" on "+T[t][0]+" #"+i+" "+nx,run(){if(battle!==B)return;B.pick=i;deployAt(v);B.pick=sel=null;draw()}})}});
  o.sort((a,b)=>b.score-a.score);return o.slice(0,14)}
 async function aiTurn(){
