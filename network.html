@@ -83,6 +83,13 @@ input,textarea{font-size:16px}
 
 #bReset{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:9;font-size:13px;background:var(--panel)}body.bat #bReset{display:none}
 #bCollect{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:9;font-size:13px;background:var(--panel)}#bCollect:disabled{opacity:.5}body.bat #bCollect{display:none}
+#wallet{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:9;display:flex;gap:6px;align-items:center;pointer-events:none}
+#wallet #money,#wallet #crypto{position:static}
+#acct{max-width:calc(100vw - 240px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#aip{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);z-index:11;width:min(320px,calc(100vw - 70px));background:var(--panel);border:2px solid #a855f7;border-radius:12px;padding:8px;font-size:12px}
+#aip[hidden]{display:none}#aip .row{margin:0 0 4px}#aip b{margin-right:auto;font-size:14px}#aip progress{width:100%}#aip progress[hidden]{display:none}
+#aip.fight{top:150px;bottom:auto}#aip.fight #ailog p:not(:first-child){display:none}
+#ailog{max-height:22vh;overflow:auto}#ailog[hidden]{display:none}#ailog p{margin:3px 0;border-top:1px solid var(--line)}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -101,7 +108,7 @@ input,textarea{font-size:16px}
 <input id="apw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password">
 <p id="aerr" role="alert"></p>
 <button id="alogin">Log in</button><button id="asignup">Create account</button></div></div>
-<div id="loading" hidden>Loading your base…</div><div id="money">$0</div><div id="loot"><div id="lootT"></div><div class="lb"><div class="lf" id="lootF"></div></div><small id="lootS"></small></div><div id="crypto" title="Crypto coins"><span class="coin">C</span><span id="cryptoN">0</span></div><button id="recenter" aria-label="Center view on base">🎯</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+<div id="loading" hidden>Loading your base…</div><div id="wallet"><div id="crypto" title="Crypto coins"><span class="coin">C</span><span id="cryptoN">0</span></div><div id="money">$0</div></div><div id="loot"><div id="lootT"></div><div class="lb"><div class="lf" id="lootF"></div></div><small id="lootS"></small></div><button id="recenter" aria-label="Center view on base">🎯</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
 <button id="acct">🔑 Log in</button>
 <script>
 /* shows any script error on screen so a dead button can be diagnosed */
@@ -1259,4 +1266,93 @@ $("bTab").onclick=()=>{close();wire=null;if(battle)end(true);else{tool="move";lo
 $("target").onchange=e=>S.pick=e.target.value;
 fix(S.base);draw();load();
 document.addEventListener("visibilitychange",newsCheck);
-</script></body></html>
+</script><div id="aip" hidden><div class="row"><b>🤖 AI control</b><button id="aiGo">Start AI</button><button id="aiMin" aria-label="Show or hide AI log">▾</button></div><div id="aiStat">Press Start AI to hand over this account.</div><progress id="aiDl" max="1" value="0" hidden></progress><div id="ailog"></div></div>
+<script>
+/* AI account: only the account with this username gets the autopilot */
+const AI_NAME="network hacker";
+const AI={on:false,model:null,busy:false,found:false,lock:null,gen:0};
+const isAIAcct=()=>!!token&&synced&&$("name").value.trim().toLowerCase()==AI_NAME;
+const aiStat=t=>$("aiStat").textContent=t;
+function aiLog(t){const p=document.createElement("p");p.textContent=new Date().toLocaleTimeString()+" · "+t;$("ailog").prepend(p);while($("ailog").childNodes.length>60)$("ailog").lastChild.remove()}
+async function aiWake(){try{if(AI.on&&!document.hidden)AI.lock=await navigator.wakeLock?.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",aiWake);
+async function aiModel(){
+ if(!("LanguageModel" in self))return null;
+ const opt={expectedInputs:[{type:"text",languages:["en"]}],expectedOutputs:[{type:"text",languages:["en"]}]};
+ if(await LanguageModel.availability(opt)=="unavailable")return null;
+ return LanguageModel.create({...opt,initialPrompts:[{role:"system",content:"You play the strategy game Network Siege. Goals: keep every building wired to the Core, grow income, defend the base, keep viruses in stock and win attacks. Pick exactly one of the numbered options. Give a short reason."}],
+  monitor(m){m.addEventListener("downloadprogress",e=>{$("aiDl").hidden=e.loaded>=1;$("aiDl").value=e.loaded;aiStat("Downloading Chrome AI: "+Math.round(e.loaded*100)+"%")})}});
+}
+async function aiStart(){
+ if(AI.on||!isAIAcct())return;AI.on=true;const gen=++AI.gen;$("aiGo").textContent="Stop AI";aiStat("Starting Chrome AI…");
+ let m=null,err="";try{m=await aiModel()}catch(e){err=e.message}
+ $("aiDl").hidden=true;if(!AI.on||gen!=AI.gen){m?.destroy?.();return}
+ AI.model=m;try{localStorage.setItem("ns_ai","1")}catch(e){}
+ aiStat(m?"Chrome AI is in control. Keep this tab open and visible.":"Chrome AI is not available here"+(err?" ("+err+")":"")+". Running basic rules instead (not AI).");
+ aiLog(m?"AI took control.":"Basic autopilot took control.");aiWake();aiLoop(gen)}
+function aiStop(save=true){if(!AI.on)return;AI.on=false;AI.model?.destroy?.();AI.model=null;AI.lock?.release?.().catch(()=>{});$("aiGo").textContent="Start AI";aiStat("AI stopped. You are in control.");if(save)try{localStorage.removeItem("ns_ai")}catch(e){}}
+$("aiGo").onclick=()=>AI.on?aiStop():aiStart();
+$("aiMin").onclick=()=>$("ailog").hidden=!$("ailog").hidden;
+
+/* ask the model to choose; options are listed best-first so option 0 is a safe fallback */
+async function aiPick(state,opts,ms){
+ if(!AI.model)return{o:opts[0],why:"basic rules"};
+ let s;try{s=await AI.model.clone();
+  const r=await s.prompt(state+"\nOptions:\n"+opts.map((o,i)=>i+". "+o.label).join("\n"),{signal:AbortSignal.timeout(ms),responseConstraint:{type:"object",properties:{choice:{type:"integer",minimum:0,maximum:opts.length-1},why:{type:"string",maxLength:120}},required:["choice","why"],additionalProperties:false}});
+  const j=JSON.parse(r);return opts[j.choice]?{o:opts[j.choice],why:j.why}:{o:opts[0],why:"fallback"}
+ }catch(e){return{o:opts[0],why:"AI did not answer, used basic rules"}}finally{s?.destroy?.()}
+}
+/* a clear spot next to a building that still has a wire slot */
+function aiSpot(){const b=S.base.b,ok=b.map((x,i)=>i).filter(i=>links(i,S.base).length<T[b[i].t][1]).sort((i,j)=>(T[b[j].t][1]-links(j,S.base).length)-(T[b[i].t][1]-links(i,S.base).length));
+ for(const p of ok)for(const d of [110,150])for(let k=0;k<12;k++){const x=Math.round(b[p].x+d*Math.cos(k*Math.PI/6)),y=Math.round(b[p].y+d*Math.sin(k*Math.PI/6));if(free(x,y))return{p,x,y}}
+ return null}
+function aiBuild(t){const at=aiSpot();if(!at||S.money<T[t][2]||count(t)>=T[t][3])return;pay(-T[t][2]);S.base.b.push({t,x:at.x,y:at.y,s:0});S.base.l.push([at.p,S.base.b.length-1]);resolve(S.base.b.length-1);keep();draw()}
+/* wire one building that is cut off from the Core */
+function aiRewire(){const seen=new Set([0]),q=[0];while(q.length)for(const j of links(q.pop(),S.base))if(!seen.has(j)){seen.add(j);q.push(j)}
+ const b=S.base.b,i=b.findIndex((x,k)=>!seen.has(k));if(i<0)return null;
+ const open=k=>links(k,S.base).length<T[b[k].t][1];
+ const from=[...b.keys()].filter(k=>!seen.has(k)&&open(k)),to=[...seen].filter(open).sort((a,c)=>Math.hypot(b[a].x-b[i].x,b[a].y-b[i].y)-Math.hypot(b[c].x-b[i].x,b[c].y-b[i].y));
+ return from.length&&to.length?()=>{wireUp(to[0],from[0]);draw()}:null}
+function aiOptions(){
+ const o=[],add=(score,label,run)=>o.push({score,label,run}),stock=total(S.units)+qsize();
+ const fixw=problem()?aiRewire():null;if(fixw)add(200,"Wire a cut-off building back to the Core",fixw);
+ if(waiting()>=20&&S.money<cap())add(150,"Collect $"+waiting()+" from Server Farms",collectAll);
+ const need={coder:120,vbank:115,gen:100-count("gen")*5,mbank:60,sentry:70-count("sentry")*8,ldef:55-count("ldef")*6,cannon:50-count("cannon")*8,door:40-count("door")*8,guard:35-count("guard")*10,bug:30-count("bug")*15,upg:45,detector:20-count("detector")*5,net:5};
+ for(const t in need){const have=count(t);if(have<T[t][3]&&S.money>=T[t][2]&&aiSpot()&&(t!="net"||have<2)&&(t!="upg"||!have))add(have?need[t]:need[t]+20,"Build "+T[t][0]+" ($"+T[t][2]+", have "+have+")",()=>aiBuild(t))}
+ if(!problem()){const seenT=new Set();S.base.b.map((b,i)=>({b,i})).filter(x=>x.b.t!="core"&&!upping(x.b)&&blv(x.b)<BMAX&&upCost(x.b.t,blv(x.b))<=S.money).sort((a,c)=>upCost(a.b.t,blv(a.b))-upCost(c.b.t,blv(c.b))).forEach(({b,i})=>{if(seenT.has(b.t))return;seenT.add(b.t);add(45,"Upgrade "+T[b.t][0]+" to level "+(blv(b)+1)+" ($"+upCost(b.t,blv(b))+")",()=>startUp(i))})}
+ if(count("coder")&&act("coder")&&queue.length<4)for(const v of ["laser","shield","gun","bomb","spread","decrypter","blaster","protector","shocker","kraken"])
+  if(stock+vsize(v)<=vcap()&&vcost(v,lvl(S.units.lv,v))<=S.money)add(stock<10?({laser:110,shield:105,gun:95}[v]||65):50,"Code "+nm(v)+" virus ($"+vcost(v,lvl(S.units.lv,v))+", own "+(S.units[v]||0)+")",()=>code(v));
+ if(act("upg"))for(const v of ["laser","shield","gun"]){const l=lvl(S.units.lv,v),c=vUpCost(l);if(l<VMAX&&c<=S.money)add(48,"Upgrade "+nm(v)+" virus to level "+(l+1)+" ($"+c+")",()=>{fixU(S.units).lv[v]=l+1;pay(-c);keep();sync();draw()})}
+ if(total(S.units)>=10){
+  if(!AI.found&&S.money>=SEARCH_COST&&players.some(p=>!isMe(p)))add(90,"Pay $"+SEARCH_COST+" to search for players to attack",()=>{searchPlayers(document.createElement("div"));AI.found=true});
+  if(AI.found)for(const p of found.filter((x,i)=>found.indexOf(x)==i).map(id=>players.find(p=>p.id==id)).filter(p=>p&&!isMe(p)).slice(0,4))
+   add(100-(p.base?.b?.length||0),"Attack "+p.name+" ($"+Math.floor(p.money)+", "+(p.base?.b?.length||"?")+" buildings)",async()=>{AI.found=false;S.pick=p.id;$("target").value=p.id;await $("go").onclick()})}
+ o.sort((a,b)=>b.score-a.score);const top=o.slice(0,14);top.push({label:"Wait and save money",run(){}});return top}
+function aiMoves(){const B=battle,o=[],weight={decrypter:100,shield:70,protector:75,laser:80,gun:78,bomb:72,spread:85,blaster:68,shocker:60,kraken:74};
+ B.n.forEach((n,i)=>{if(!n.red||filled(n)>=n.slots)return;const t=B.base.b[i].t,foes=links(i,B.base).filter(j=>!B.n[j].red);
+  for(const v in weight){if(!(B.u[v]>=1))continue;
+   if(v=="kraken"){if(t!="net"||n.v.some(x=>x.t=="kraken"))continue}
+   else if(v=="shield"||v=="protector"){if(t=="net"||n.v.some(x=>x.t==v))continue}
+   else if(!foes.length||(v=="decrypter"&&!foes.some(j=>B.n[j].lock)))continue;
+   o.push({score:weight[v]-filled(n)*8,label:"Put "+nm(v)+" on "+T[t][0]+" #"+i+" (next to: "+(foes.map(j=>T[B.base.b[j].t][0]).join(", ")||"nothing")+")",run(){if(battle!==B)return;B.pick=i;deployAt(v);B.pick=sel=null;draw()}})}});
+ o.sort((a,b)=>b.score-a.score);return o.slice(0,10)}
+async function aiTurn(){
+ const B=battle;
+ if(B){if(B.sim)return 1000;const m=aiMoves();
+  if(!m.length){if(!B.n.some(n=>n.v.length)&&!(B.proj||[]).length&&!(B.orbs||[]).length){aiLog("Out of moves, retreating.");await end(true)}return 1000}
+  const r=await aiPick("You are attacking. "+Math.ceil(B.time)+" seconds left.",m,6000);
+  if(AI.on&&battle===B){r.o.run();aiLog(r.o.label+" — "+r.why)}return 700}
+ const modal=$("rmodal");if(modal){aiLog($("msg").textContent);await new Promise(r=>setTimeout(r,8000));modal.remove();return 500}
+ if(press||deploying||!$("menu").hidden)return 2000;
+ qrun();accrue();finishUps();
+ const opts=aiOptions(),r=await aiPick("Money $"+Math.floor(S.money)+" of $"+cap()+". Viruses stored "+total(S.units)+" of "+vcap()+". Buildings: "+S.base.b.map(b=>T[b.t][0]+" L"+blv(b)).join(", "),opts,20000);
+ if(!AI.on||battle||press)return 1000;
+ await r.o.run();aiLog(r.o.label+" — "+r.why);return 4000}
+async function aiLoop(gen){while(AI.on&&gen==AI.gen){if(!isAIAcct()){aiStop(false);break}let wait=4000;try{wait=await aiTurn()}catch(e){aiLog("Error: "+e.message)}await new Promise(r=>setTimeout(r,wait))}}
+let aiTried=false;
+setInterval(async()=>{const show=isAIAcct();$("aip").hidden=!show;$("aip").classList.toggle("fight",!!battle);if(!show){if(!token){aiStop(false);aiTried=false}return}
+ if(aiTried||AI.on)return;aiTried=true;
+ /* resume after a reload, only if the model is already downloaded (a download needs a tap) */
+ try{if(localStorage.getItem("ns_ai")&&"LanguageModel" in self&&await LanguageModel.availability()=="available")aiStart()}catch(e){}},1000);
+</script>
+</body></html>
