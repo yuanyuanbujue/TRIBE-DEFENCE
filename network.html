@@ -148,7 +148,7 @@ const BMAX=10,CORE_COST=15000,CORE_SECS=7200,upSecs=(L,t)=>t=="core"?CORE_SECS:L
 /* Mutator traits: a tower can carry one trait. "Extra Ports" adds 1, 2 or 3 wires (common, rare, epic). */
 const dmM=b=>b&&b.tr&&b.tr.k=="dmg"?1+.075*b.tr.l:1,hpM=b=>b&&b.tr&&b.tr.k=="hp"?1+.12*b.tr.l:1;
 Object.defineProperty(T.decoy,2,{get:()=>1000*(1+count("decoy"))}); /* each Decoy Core you own makes the next one dearer: $1000, $2000, $3000 */
-const sellV=d=>d===T.decoy?500*count("decoy"):sellV(d),cn=t=>t=="decoy"&&battle?"Core":T[t][0]; /* attackers see a Decoy Core as a plain Core */
+const sellV=d=>d===T.decoy?500*count("decoy"):Math.round(d[2]/2),cn=t=>t=="decoy"&&battle?"Core":T[t][0]; /* attackers see a Decoy Core as a plain Core */
 const jt=b=>T[b.t][1]+(b.tr&&b.tr.k=="ports"?b.tr.l:0);
 const TRAITS={ports:{tier:["Port Splice","Port Splice II","Port Splice III"],txt:l=>"+"+l+" wire"+(l>1?"s":"")},dmg:{tier:["Overclock","Overclock II","Overclock III"],txt:l=>"+"+(7.5*l)+"% damage"},hp:{tier:["Hardened","Hardened II","Hardened III"],txt:l=>"+"+(12*l)+"% HP"}},RAR=["Common","Rare","Epic"],RCOL=["#9ca3af","#60a5fa","#f0abfc"];
 const mutOdds=L=>{const e=2+2.3*(L-1),r=18+2.7*(L-1);return[100-e-r,r,e]},mutCost=L=>Math.round(500*(1-.07*(L-1))),trName=t=>TRAITS[t.k].tier[t.l-1]+" ("+TRAITS[t.k].txt(t.l)+")";
@@ -202,7 +202,7 @@ function flush(){if(!token||battle||!synced)return;const b=problem()?null:base0(
 addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
 /* coming back to the tab: throw away the local copy and reload the base from the server (not from localStorage) */
 let rbBusy=false;
-async function reloadBase(){if(!token||battle||!synced||rbBusy)return;rbBusy=true;try{clearTimeout(asT);if(S.dirty&&!problem())await sync(base0());await syncing;const d=await rpc("vg_state",{p_token:token});if(battle||!d||!d.me||!d.me.base)return;S.base=fix(d.me.base);S.money=d.me.money+delta;S.units=fixU(d.me.units||S.units);S.syncedSig=sigOf(S.base);S.syncedU=uSig();S.notes=d.players.find(p=>p.id==d.me.id)?.comments||S.notes;players=d.players.filter(p=>p.id!=d.me.id);sel=null;wire=null;keep0();draw()}catch(e){}finally{rbBusy=false}}
+async function reloadBase(){if(!token||battle||!synced||rbBusy)return;rbBusy=true;try{clearTimeout(asT);const diff=sigOf(base0())!=S.syncedSig;if(diff||S.dirty){if(problem())return;await sync(base0())}await syncing;if(battle||sigOf(base0())!=S.syncedSig)return;const d=await rpc("vg_state",{p_token:token});if(battle||!d||!d.me||!d.me.base||sigOf(base0())!=S.syncedSig)return;S.base=fix(d.me.base);S.money=d.me.money+delta;S.units=fixU(d.me.units||S.units);S.syncedSig=sigOf(S.base);S.syncedU=uSig();S.notes=d.players.find(p=>p.id==d.me.id)?.comments||S.notes;players=d.players.filter(p=>p.id!=d.me.id);sel=null;wire=null;keep0();draw()}catch(e){}finally{rbBusy=false}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)reloadBase()});addEventListener("pageshow",()=>reloadBase());addEventListener("focus",()=>reloadBase());addEventListener("online",()=>reloadBase());
 const keep0=()=>{try{localStorage.setItem("ns",JSON.stringify(S))}catch(e){}};
 const keep=()=>{keep0();autoSave()};
