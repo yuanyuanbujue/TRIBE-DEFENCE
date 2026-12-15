@@ -385,7 +385,9 @@ let infoUI=null,upBtn=null;
 function upPlan(){const list=S.base.b.map((b,i)=>({b,i})).filter(o=>o.b.t!="core"&&!upping(o.b)&&blv(o.b)<bmaxOf(o.b)).map(o=>({i:o.i,c:upCost(o.b.t,blv(o.b))})).sort((a,z)=>a.c-z.c);
  let left=S.money,cost=0;const pick=[];for(const o of list)if(o.c<=left){left-=o.c;cost+=o.c;pick.push(o.i)}
  return{pick,cost,all:list.length}}
-function upAll(){if(battle)return;if(token&&problem())return say("Wire every building to the Core first, so the upgrades can be saved online.");
+let upAllBusy=false;
+function upAll(){if(battle||upAllBusy)return;upAllBusy=true;try{upAll0()}finally{setTimeout(()=>{upAllBusy=false},1500)}} /* a doubled tap or click must not run it twice (the second run would say "not enough money" or ask again) */
+function upAll0(){if(token&&problem())return say("Wire every building to the Core first, so the upgrades can be saved online.");
  const q=upPlan();if(!q.pick.length)return say(q.all?"Not enough money to upgrade.":"Nothing to upgrade right now.");
  if(!confirm(`Upgrade ${q.pick.length} of ${q.all} buildings for $${q.cost}? They will not work until each one is done.`))return;
  for(const i of q.pick)startUp(i);say(`Upgrading ${q.pick.length} buildings for $${q.cost}.`+(q.pick.length<q.all?` Not enough money for the other ${q.all-q.pick.length}.`:""))}
