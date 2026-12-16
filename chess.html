@@ -376,9 +376,76 @@
   .abil-card .anote{font-size:.78em; color:#ff9aa4; margin-top:4px;}
   #abilityBtns{display:flex; gap:10px; margin-top:14px;}
   #abilityBtns button{margin-top:0;}
+
+  /* ---------- Fighter select (full-screen menu) ---------- */
+  .fighter-chip{width:100%; margin-top:6px; padding:10px; border-radius:8px; border:1px solid #3d4457; background:#2d3444; color:#eee; font:inherit; font-size:.95em; font-weight:700; cursor:pointer; text-align:left;}
+  .fighter-chip:hover{border-color:#6b7898;}
+  #fightSummary{margin-top:8px; text-align:center; font-size:.9em; color:#cfd6e6; line-height:1.4;}
+  #fightSummary .warn{display:block; color:#f0b35a; font-size:.85em; margin-top:4px;}
+  #fighterMenu{position:fixed; inset:0; z-index:10000; display:none; flex-direction:column; background:radial-gradient(circle at 30% 10%,#2b3242,#0f1218); color:#eee;}
+  #fighterMenu.open{display:flex;}
+  .fm-head{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid #2f3646;}
+  .fm-head h2{margin:0; font-size:1.25em; letter-spacing:.5px;}
+  .fm-x{width:38px; height:38px; border-radius:10px; border:1px solid #3d4457; background:#232935; color:#eee; font-size:1.1em; cursor:pointer;}
+  .fm-tabs{display:none; gap:8px; padding:10px 14px 0;}
+  .fm-tab{flex:1; padding:10px; border-radius:10px; border:2px solid #3d4457; background:#232935; color:#eee; font:inherit; font-weight:700; cursor:pointer;}
+  .fm-tab.on[data-p="1"]{border-color:var(--p1); color:var(--p1);}
+  .fm-tab.on[data-p="2"]{border-color:var(--p2); color:var(--p2);}
+  .fm-cols{flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:12px 18px;}
+  .fm-col{display:flex; flex-direction:column; min-height:0; min-width:0;}
+  .fm-col h3{margin:0 0 6px; font-size:1.05em;}
+  .fm-now{padding:8px 12px; border-radius:10px; background:#1b202b; border:1px solid #2f3646; margin-bottom:6px; font-size:.92em;}
+  .fm-scroll{flex:1; min-height:0; overflow-y:auto; padding-right:6px; -webkit-overflow-scrolling:touch;}
+  .fm-sec{font-size:.74em; letter-spacing:1px; font-weight:800; color:#9aa6bd; margin:14px 0 6px;}
+  .fm-sec.special{color:#f2c94c;}
+  .fm-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px;}
+  .fm-card{display:flex; gap:10px; align-items:center; text-align:left; padding:10px 12px; border-radius:12px; border:2px solid #343c4f; background:#1f2531; color:#eee; font:inherit; cursor:pointer; transition:border-color .12s, transform .12s;}
+  .fm-card:hover{border-color:#5a6785; transform:translateY(-1px);}
+  .fm-card.special{background:linear-gradient(135deg,#2a2536,#1f2531); border-color:#4a4260;}
+  .fm-card.on-1{border-color:var(--p1); background:#2a2718;}
+  .fm-card.on-2{border-color:var(--p2); background:#162630;}
+  .fm-card .em{font-size:1.8em; flex:none;}
+  .fm-card b{display:block;}
+  .fm-card small{display:block; color:#9aa6bd; font-size:.74em; line-height:1.3; margin-top:1px;}
+  .fm-card small.fm-warn{color:#f0b35a;}
+  .fm-pips{display:block; margin-top:4px;}
+  .fm-pips i{display:inline-block; width:14px; height:5px; border-radius:3px; background:#39415a; margin-right:2px;}
+  .fm-pips i.f{background:#59d18a;}
+  .fm-card.special .fm-pips i.f{background:#f2c94c;}
+  .fm-foot{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; padding:12px 16px; border-top:1px solid #2f3646;}
+  #fmVs{flex:1 1 100%; text-align:center; font-weight:800; font-size:1.02em; margin-bottom:2px;}
+  .fm-foot button{padding:10px 16px; border-radius:10px; border:1px solid #3d4457; background:#232935; color:#eee; font:inherit; font-weight:700; cursor:pointer;}
+  .fm-foot button.primary{background:#2f6fed; border-color:#2f6fed;}
+  .fm-foot button.go{background:#2e9d62; border-color:#2e9d62;}
+  .fm-foot button:disabled{opacity:.45; cursor:not-allowed;}
+  @media (max-width:760px){
+    .fm-tabs{display:flex;}
+    .fm-cols{grid-template-columns:1fr; padding:10px 12px;}
+    .fm-col{display:none;}
+    .fm-col.active{display:flex;}
+    .fm-grid{grid-template-columns:1fr;}
+  }
 </style>
 </head>
 <body>
+<div id="fighterMenu" role="dialog" aria-modal="true" aria-label="Choose fighters">
+  <div class="fm-head">
+    <h2>⚔️ Choose Your Fighters</h2>
+    <button type="button" class="fm-x" id="fmClose" aria-label="Close">✕</button>
+  </div>
+  <div class="fm-tabs" id="fmTabs">
+    <button type="button" class="fm-tab" data-p="1">Player 1</button>
+    <button type="button" class="fm-tab" data-p="2">Player 2</button>
+  </div>
+  <div class="fm-cols" id="fmCols"></div>
+  <div class="fm-foot">
+    <div id="fmVs"></div>
+    <button type="button" id="fmSwap">⇄ Swap sides</button>
+    <button type="button" id="fmRandom">🎲 Random bots</button>
+    <button type="button" id="fmDone" class="primary">✔ Confirm</button>
+    <button type="button" id="fmStart" class="primary go">⚔️ Confirm &amp; Start Battle</button>
+  </div>
+</div>
 <div id="promoModal" style="display:none;"><div id="promoBox"></div></div>
 <div id="app">
   <h1>⚔️ Chess Arena</h1>
@@ -413,7 +480,7 @@
         <div class="setup-col">
           <h3><input id="p1nameInput" type="text" maxlength="20" placeholder="Player 1" style="width:100%; background:transparent; border:none; color:var(--p1); font:inherit; font-weight:700; padding:0;"></h3>
           <div class="faction-grid" id="p1grid"></div>
-          <select class="control-select" id="p1control">
+          <select class="control-select" id="p1control" style="display:none" aria-hidden="true" tabindex="-1">
             <option value="human">👤 Human</option>
             <option value="easy">🤖 Bot — Easy</option>
             <option value="medium">🤖 Bot — Medium</option>
@@ -424,11 +491,12 @@
             <option value="magnus">♟️ Bot — Magnus Carlsen (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
           </select>
+          <button type="button" class="fighter-chip" id="p1chip" title="Choose who controls Player 1"></button>
         </div>
         <div class="setup-col p2">
           <h3><input id="p2nameInput" type="text" maxlength="20" placeholder="Player 2" style="width:100%; background:transparent; border:none; color:var(--p2); font:inherit; font-weight:700; padding:0;"></h3>
           <div class="faction-grid" id="p2grid"></div>
-          <select class="control-select" id="p2control">
+          <select class="control-select" id="p2control" style="display:none" aria-hidden="true" tabindex="-1">
             <option value="human">👤 Human</option>
             <option value="easy">🤖 Bot — Easy</option>
             <option value="medium">🤖 Bot — Medium</option>
@@ -439,8 +507,11 @@
             <option value="magnus">♟️ Bot — Magnus Carlsen (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
           </select>
+          <button type="button" class="fighter-chip" id="p2chip" title="Choose who controls Player 2"></button>
         </div>
       </div>
+      <button type="button" class="big" id="openFighters" style="width:100%;margin-top:12px;">🎮 Choose Fighters — Player or Bot</button>
+      <div id="fightSummary"></div>
       <div id="buffPreview">Pick a faction for each player to see who gets buffed.</div>
       <div style="margin-top:8px; font-size:.95em;">🔄 Piece view</div>
       <div id="viewRow">
@@ -3171,6 +3242,7 @@ function oracleMoveAsync(player,done,opt){
   const roots=aiRootMoves(player);
   if(roots.length===0){ done(null); return; }
   if(roots.length===1){ window.oracleInfo={depth:0,nodes:0,score:0,forced:true,secs:0}; done(roots[0]); return; }
+  if(opt.style==='gotham'){ const bk=gothamBook(player,roots); if(bk){ window.oracleInfo={depth:0,nodes:0,score:0,secs:0,bot:'gotham',book:true}; done(bk); return; } }
   const b0=board, opp=other(player);
   let pieces=0; for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) if(board[r][c]) pieces++;
   // ---- how hard is this position? ----
@@ -3264,7 +3336,14 @@ function oracleMoveAsync(player,done,opt){
       // choose the candidate whose DEEP evaluation is best; only fully-checked candidates count.
       let bi=-1, bs=-AI_INF;
       for(let i=0;i<vScores.length;i++){ if(vScores[i]!==undefined && vScores[i]>bs){ bs=vScores[i]; bi=i; } }
-      if(bi>=0){ depthDone=vDepth; pick(verify[bi],bs); return; }
+      if(bi>=0){
+        if(opt.style==='gotham' && Math.abs(bs)<AI_MATE-200){   // among moves the deep check rates about equal, play the most aggressive one
+          let bb=-AI_INF, bm=-1;
+          for(let i=0;i<vScores.length;i++){ if(vScores[i]!==undefined && vScores[i]>=bs-50){ const t=vScores[i]+gothamStyleBonus(player,verify[i]); if(t>bb){ bb=t; bm=i; } } }
+          if(bm>=0){ bi=bm; bs=vScores[bi]; }
+        }
+        depthDone=vDepth; pick(verify[bi],bs); return;
+      }
     }
     pick(bestMove,bestMove.s);
   };
@@ -3273,8 +3352,44 @@ function oracleMoveAsync(player,done,opt){
 
 // ================= GOTHAMCHESS: Oracle's brain, but with late-move reductions (much deeper in far less time),
 // a shorter budget, early stop on obvious moves, and a deeper future-check (+4 plies on the top 3 candidates) =================
+// ---- GothamChess personality: active, aggressive, tactical. Seizes the initiative, hunts the king, and plays a
+// practical system repertoire (English / Trompowsky as White, Caro-Kann / French as Black). Chess vs Chess only. ----
+function gothamIsChess(player){ return !!window.factions && window.factions[1]==='chess' && window.factions[2]==='chess' && window.factions[player]==='chess'; }
+function gothamBook(player,roots){
+  if(!gothamIsChess(player)) return null;
+  const seq=window.mvSeq||0, B=board;
+  const isP=(r,c,pl)=>{ const q=B[r]&&B[r][c]; return !!(q && q.type==='P' && q.player===pl); };
+  const find=(fr,fc,tr,tc)=>roots.find(x=>x.from && x.from.r===fr && x.from.c===fc && x.move.r===tr && x.move.c===tc && !x.move.drop);
+  const pickOne=a=>{ a=a.filter(Boolean); return a.length?a[Math.floor(Math.random()*a.length)]:null; };
+  if(player===1){
+    if(seq===0) return pickOne([find(6,2,4,2), find(6,3,4,3)]);                         // 1.c4 (English) or 1.d4
+    const kn=B[2]&&B[2][5];
+    if(seq===2 && isP(4,3,1) && kn && kn.type==='N' && kn.player===2){                  // 1.d4 Nf6 2.Bg5 (Trompowsky)
+      const bs=B[7][2]; if(bs && bs.type==='B' && bs.player===1 && !bs.hasMoved) return find(7,2,3,6);
+    }
+  } else {
+    if(seq===1 && isP(4,4,1)) return pickOne([find(1,2,2,2), find(1,4,2,4)]);          // vs 1.e4: Caro-Kann (c6) or French (e6)
+    if(seq===3 && isP(4,3,1) && (isP(2,2,2)||isP(2,4,2)) && isP(1,3,2) && !B[3][3]) return find(1,3,3,3);   // ...d5
+  }
+  return null;
+}
+function gothamStyleBonus(player,x){
+  if(!x || !x.from || x.move.drop || !gothamIsChess(player)) return 0;
+  const opp=other(player), pc=board[x.from.r][x.from.c], m=x.move; if(!pc) return 0;
+  let s=0;
+  if(m.capture) s+=15;                                                                // forcing, initiative-seizing
+  try{ const nb=simulateMoveOn(board,x.from,m); if(nb && inCheck(nb,opp)) s+=35; }catch(e){}   // checks keep the pressure on
+  let ek=null; for(let r=0;r<ROWS&&!ek;r++)for(let c=0;c<COLS;c++){ const q=board[r][c]; if(q&&q.player===opp&&q.isLeader){ ek={r,c}; break; } }
+  const dist=(r,c)=>ek?Math.max(Math.abs(r-ek.r),Math.abs(c-ek.c)):0;
+  if(ek && pc.type!=='K' && pc.type!=='P'){ s+=Math.max(-12,Math.min(18, 6*(dist(x.from.r,x.from.c)-dist(m.r,m.c)))); }   // pieces swing toward the enemy king
+  if(pc.type==='P'){ const adv=player===1?(x.from.r-m.r):(m.r-x.from.r); if(ek && Math.abs(m.c-ek.c)<=3) s+=5*adv; }           // pawn storm near the king
+  const home=player===1?7:0, retreat=player===1?(m.r>x.from.r):(m.r<x.from.r);
+  if((window.mvSeq||0)<20 && (pc.type==='N'||pc.type==='B') && x.from.r===home) s+=14;                                       // develop fast
+  if(retreat && !m.capture && (pc.type==='N'||pc.type==='B'||pc.type==='R'||pc.type==='Q')) s-=10;                         // no passive retreats
+  return s;
+}
 const AI_GOTHAM_MS=1800;
-function gothamMoveAsync(player,done){ oracleMoveAsync(player,done,{ms:AI_GOTHAM_MS,full:false,vtop:3,vplus:4,fast:true,ttk:'gothamTT',name:'gotham'}); }
+function gothamMoveAsync(player,done){ oracleMoveAsync(player,done,{ms:AI_GOTHAM_MS,full:false,vtop:4,vplus:4,fast:true,ttk:'gothamTT',name:'gotham',style:'gotham'}); }
 
 
 
@@ -4346,6 +4461,115 @@ function updateBoardFacing(){
 document.querySelectorAll('#viewRow button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 document.body.classList.toggle('flip-p2', viewMode!=='normal');
 document.querySelectorAll('#viewRow button').forEach(b=>b.classList.toggle('on', b.dataset.view===viewMode));
+
+
+// ================= FIGHTER SELECT (full-screen menu: Player / Classic bots / Special bots) =================
+const FIGHTERS={
+  human:     {emoji:'👤', name:'Human',          desc:'You (or a friend) move the pieces.', power:0},
+  easy:      {emoji:'🤖', name:'Easy',           desc:'Grabs free pieces, but blunders a lot.', power:1},
+  medium:    {emoji:'🤖', name:'Medium',         desc:'Grabs pieces unless they can be recaptured.', power:2},
+  hard:      {emoji:'🤖', name:'Hard',           desc:'Plays solid, tactical chess.', power:3},
+  impossible:{emoji:'💀', name:'Impossible',     desc:'Searches deep. Very hard to beat.', power:4},
+  oracle:    {emoji:'🔮', name:'Oracle',         desc:'Calculates the future. It may even offer a draw.', power:5},
+  stockfish: {emoji:'🐟', name:'Stockfish',      desc:'Real engine at full strength.', power:5, chessOnly:true},
+  gotham:    {emoji:'♟️', name:'GothamChess',    desc:'Faster and stronger than the Oracle. Aggressive: seizes the initiative, hunts your king, loves checks and sacrifices.', power:5, special:true},
+  magnus:    {emoji:'👑', name:'Magnus Carlsen', desc:'Real engine, a hair softer than Stockfish.', power:5, special:true, chessOnly:true}
+};
+const FIGHTER_GROUPS=[
+  {title:'👤 PLAYER', ids:['human']},
+  {title:'🎓 CLASSIC · EASY → ORACLE, PLUS STOCKFISH', ids:['easy','medium','hard','impossible','oracle','stockfish']},
+  {title:'⭐ SPECIAL', ids:['gotham','magnus'], special:true}
+];
+const FIGHTER_KEY='tca_fighters';
+const fSel={1:'human',2:'human'};
+let fTab=1;
+function fEsc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fChessOk(){ return picks[1]==='chess' && picks[2]==='chess'; }
+function fLabel(id){ const f=FIGHTERS[id]||FIGHTERS.human; return f.emoji+' '+f.name; }
+function fPName(p){ const el=document.getElementById('p'+p+'nameInput'); return (el&&el.value.trim())||('Player '+p); }
+function fRefreshChips(){
+  [1,2].forEach(p=>{ const c=document.getElementById('p'+p+'chip'); if(c) c.textContent=fLabel(fSel[p])+'  ▾'; });
+  const s=document.getElementById('fightSummary');
+  if(s){
+    const bad=!fChessOk() && [1,2].some(p=>FIGHTERS[fSel[p]].chessOnly);
+    s.innerHTML=fEsc(fLabel(fSel[1]))+' &nbsp;<b>VS</b>&nbsp; '+fEsc(fLabel(fSel[2]))
+      +(bad?'<span class="warn">⚠️ Stockfish and Magnus only play Chess vs Chess. In this matchup they play as GothamChess.</span>':'');
+  }
+}
+function fApply(){
+  [1,2].forEach(p=>{ const s=document.getElementById('p'+p+'control'); if(s) s.value=fSel[p]; });
+  fRefreshChips();
+  try{ localStorage.setItem(FIGHTER_KEY, JSON.stringify(fSel)); }catch(e){}
+}
+function fRender(){
+  const root=document.getElementById('fmCols'); if(!root) return;
+  const tops=[...root.querySelectorAll('.fm-scroll')].map(e=>e.scrollTop);
+  const ok=fChessOk();
+  root.innerHTML='';
+  [1,2].forEach((p,idx)=>{
+    const col=document.createElement('div');
+    col.className='fm-col'+(fTab===p?' active':'');
+    let h='<h3 style="color:var(--p'+p+')">'+fEsc(fPName(p))+'</h3>'
+        +'<div class="fm-now">Fighting as: <b>'+fEsc(fLabel(fSel[p]))+'</b></div><div class="fm-scroll">';
+    FIGHTER_GROUPS.forEach(g=>{
+      h+='<div class="fm-sec'+(g.special?' special':'')+'">'+g.title+'</div><div class="fm-grid">';
+      g.ids.forEach(id=>{
+        const f=FIGHTERS[id];
+        let pips=''; if(f.power){ pips='<span class="fm-pips">'; for(let i=1;i<=5;i++) pips+='<i'+(i<=f.power?' class="f"':'')+'></i>'; pips+='</span>'; }
+        const note=f.chessOnly ? '<small class="'+(ok?'':'fm-warn')+'">'+(ok?'Chess vs Chess only':'⚠️ Chess vs Chess only. Plays as GothamChess in this matchup.')+'</small>' : '';
+        h+='<button type="button" class="fm-card'+(f.special?' special':'')+(fSel[p]===id?' on-'+p:'')+'" data-p="'+p+'" data-id="'+id+'">'
+          +'<span class="em">'+f.emoji+'</span><span><b>'+fEsc(f.name)+'</b><small>'+fEsc(f.desc)+'</small>'+pips+note+'</span></button>';
+      });
+      h+='</div>';
+    });
+    h+='</div>';
+    col.innerHTML=h; root.appendChild(col);
+    const sc=col.querySelector('.fm-scroll'); if(sc && tops[idx]) sc.scrollTop=tops[idx];
+  });
+  document.querySelectorAll('#fmTabs .fm-tab').forEach(b=>{
+    const p=+b.dataset.p; b.classList.toggle('on', p===fTab);
+    b.textContent=fPName(p)+' · '+FIGHTERS[fSel[p]].emoji;
+  });
+  document.getElementById('fmVs').innerHTML=fEsc(fLabel(fSel[1]))+' &nbsp;<span style="opacity:.7">VS</span>&nbsp; '+fEsc(fLabel(fSel[2]));
+  const st=document.getElementById('startBtn'); document.getElementById('fmStart').disabled=!!(st&&st.disabled);
+}
+function fmOpen(p){
+  [1,2].forEach(q=>{ const s=document.getElementById('p'+q+'control'); if(s && FIGHTERS[s.value]) fSel[q]=s.value; });
+  fTab=p||1;
+  document.getElementById('fighterMenu').classList.add('open');
+  document.body.style.overflow='hidden';
+  fRender();
+}
+function fmClose(){
+  document.getElementById('fighterMenu').classList.remove('open');
+  document.body.style.overflow='';
+  fApply();
+}
+document.getElementById('openFighters').onclick=()=>fmOpen(1);
+document.getElementById('p1chip').onclick=()=>fmOpen(1);
+document.getElementById('p2chip').onclick=()=>fmOpen(2);
+document.getElementById('fmClose').onclick=fmClose;
+document.getElementById('fmDone').onclick=fmClose;
+document.getElementById('fmStart').onclick=()=>{ fmClose(); const st=document.getElementById('startBtn'); if(st && !st.disabled) st.click(); };
+document.getElementById('fmSwap').onclick=()=>{ const t=fSel[1]; fSel[1]=fSel[2]; fSel[2]=t; fApply(); fRender(); };
+document.getElementById('fmRandom').onclick=()=>{
+  const bots=Object.keys(FIGHTERS).filter(k=>k!=='human');
+  fSel[1]=bots[Math.floor(Math.random()*bots.length)]; fSel[2]=bots[Math.floor(Math.random()*bots.length)];
+  fApply(); fRender();
+};
+document.getElementById('fmCols').addEventListener('click',e=>{
+  const card=e.target.closest('.fm-card'); if(!card) return;
+  fSel[+card.dataset.p]=card.dataset.id; fApply(); fRender();
+});
+document.querySelectorAll('#fmTabs .fm-tab').forEach(b=>b.onclick=()=>{ fTab=+b.dataset.p; fRender(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.getElementById('fighterMenu').classList.contains('open')) fmClose(); });
+// the Chess-vs-Chess warning depends on the chosen factions, so refresh it whenever the faction picks change
+{ const _ug=updateGrids; updateGrids=function(){ _ug.apply(this,arguments); try{ fRefreshChips(); }catch(e){} }; }
+try{
+  const saved=JSON.parse(localStorage.getItem(FIGHTER_KEY)||'null');
+  if(saved){ [1,2].forEach(p=>{ if(FIGHTERS[saved[p]]) fSel[p]=saved[p]; }); }
+}catch(e){}
+fApply();
 
 buildFactionGrids();
 updateGrids();
