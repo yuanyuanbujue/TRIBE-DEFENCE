@@ -126,7 +126,7 @@ const $=i=>document.getElementById(i);
 /* one battle step lasts 0.5s at 1x, 0.25s at 2x, 0.125s at 4x, so animations match */
 const DUR=()=>(0.5/(battle?.speed||1))+"s";
 /* type: [name, joints, cost, limit, hp, colour] */
-const T={core:["Core",6,0,1,200,"#e0a82e"],net:["netConnection",1,50,4,100,"#2f9bff"],coder:["Compiler",3,150,1,100,"#a874ff"],vbank:["Program Library",3,80,5,100,"#2ec4b6"],mbank:["Database",4,100,9,100,"#3ddc84"],gen:["Server Farm",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Turret",4,200,9,150,"#93a7ba"],bug:["A.I. Beetle",5,220,2,150,"#22d3ee"],cannon:["Black ICE",5,300,4,150,"#ff7a45"],door:["Code Gate",3,180,3,150,"#d4a24c"],upg:["Evolver",3,250,1,100,"#f472b6"],detector:["Scanner",4,160,6,120,"#4ade80"],guard:["Guardian",5,250,6,150,"#38bdf8"],mut:["Mutator",3,600,1,120,"#d946ef"],hawk:["A.I. Hawk",4,800,1,150,"#f59e0b"],fw:["Firewall",4,700,2,600,"#ef4444"],market:["Market",3,800,1,120,"#22c55e"],decoy:["Decoy Core",6,1000,3,200,"#e0a82e"]};
+const T={core:["Core",6,0,1,200,"#e0a82e"],net:["netConnection",1,50,4,100,"#2f9bff"],coder:["Compiler",3,150,1,100,"#a874ff"],vbank:["Program Library",3,80,5,100,"#2ec4b6"],mbank:["Database",4,100,9,100,"#3ddc84"],gen:["Server Farm",3,120,9,100,"#e6c84a"],sentry:["Sentry",5,150,9,150,"#e8763c"],ldef:["Turret",4,200,9,150,"#93a7ba"],bug:["A.I. Beetle",5,220,2,150,"#22d3ee"],cannon:["Black ICE",5,300,4,150,"#ff7a45"],door:["Code Gate",3,180,3,150,"#d4a24c"],upg:["Evolver",3,250,1,100,"#f472b6"],detector:["Scanner",4,160,6,120,"#4ade80"],guard:["Guardian",5,250,6,150,"#38bdf8"],mut:["Mutator",3,600,1,120,"#d946ef"],hawk:["A.I. Hawk",4,800,1,150,"#f59e0b"],fw:["Firewall",4,700,2,600,"#ef4444"],market:["Market",3,800,1,120,"#22c55e"],bounty:["Bounty Board",3,900,1,120,"#f43f5e"],decoy:["Decoy Core",6,1000,3,200,"#e0a82e"]};
 /* Firewall: every working Firewall gives the buildings wired to it resistance to damage (20% at level 1 up to 50% at level 20, never stacks). Code Gates and other Firewalls get none, and the Firewall itself has no resistance, only lots of HP. */
 const FWRES=Array.from({length:30},(_,k)=>Math.min(.5,.2+.3*k/19)),fwPct=r=>Math.round(r*100)+"%";
 const GUARD={hp:100,regen:10}; /* Guardian: every building wired to a working Guardian gets ONE shield (never stacks) */
@@ -159,11 +159,11 @@ function mutRoll(L){const [,r,e]=mutOdds(L),x=Math.random()*100,l=x<e?3:x<e+r?2:
 const blv=b=>b.lv||1,upping=b=>b.up>Date.now(),hpAt=(t,L)=>Math.round(T[t][4]*F(L,.25)),DOORRES=Array.from({length:30},(_,k)=>1-.2*.5**(k/19)), /* 80% at level 1 rising to 90% at level 20; the part that gets through only shrinks and never reaches 0, so it never hits 100% */
 doorPct=r=>{const d=r<.99?0:Math.min(6,Math.ceil(-Math.log10(1-r))-2);return (r*100).toFixed(d)+"%"};
 /* Core stars: Core level 1 = 0 stars, level 2 = 1 star. A 1-star Core unlocks building levels 11-20. An Evolver at level 11+ unlocks virus levels 16-25. */
-const coreLv=base=>blv(base.b.find(b=>b.t=="core")||{}),stars=base=>coreLv(base)-1,bmaxOf=(b,base=S.base)=>b.t=="core"?2:b.t=="mut"?11:b.t=="hawk"?10:b.t=="decoy"||b.t=="market"?1:stars(base)>=1?20:BMAX, /* the Mutator has 10 upgrades (level 11) */
-locked=k=>(k=="mut"||k=="hawk"||k=="decoy"||k=="fw"||k=="market")&&stars(S.base)<1?"The "+T[k][0]+" needs a 1-star Core.":"",
+const coreLv=base=>blv(base.b.find(b=>b.t=="core")||{}),stars=base=>coreLv(base)-1,bmaxOf=(b,base=S.base)=>b.t=="core"?2:b.t=="mut"?11:b.t=="hawk"?10:b.t=="decoy"||b.t=="market"||b.t=="bounty"?1:stars(base)>=1?20:BMAX, /* the Mutator has 10 upgrades (level 11) */
+locked=k=>(k=="mut"||k=="hawk"||k=="decoy"||k=="fw"||k=="market"||k=="bounty")&&stars(S.base)<1?"The "+T[k][0]+" needs a 1-star Core.":"",
 vmaxOf=v=>v=="ovl"||v=="slot"?Math.min(10,vmax()):vmax(), /* Overload Laser only has 10 levels */
 vmax=()=>blv(S.base.b.find(b=>b.t=="upg"&&!upping(b)&&blv(b)>=11)||{})>=11?25:VMAX,
-coreNeeds=()=>{const miss=Object.keys(T).filter(t=>t!="core"&&t!="mut"&&t!="hawk"&&t!="decoy"&&t!="fw"&&t!="market"&&!S.base.b.some(b=>b.t==t&&!upping(b)&&blv(b)>=10)).map(t=>T[t][0]);return miss.length?"Core upgrade needs one of every building at level 10. Missing: "+miss.join(", ")+".":""};
+coreNeeds=()=>{const miss=Object.keys(T).filter(t=>t!="core"&&t!="mut"&&t!="hawk"&&t!="decoy"&&t!="fw"&&t!="market"&&t!="bounty"&&!S.base.b.some(b=>b.t==t&&!upping(b)&&blv(b)>=10)).map(t=>T[t][0]);return miss.length?"Core upgrade needs one of every building at level 10. Missing: "+miss.join(", ")+".":""};
 const upOff=L=>Math.min(.75,L<=3?.2*(L-1):.4+.05*(L-3)); /* Upgrader discount on virus upgrades */
 const act=t=>S.base.b.filter(b=>b.t==t&&!upping(b)).length; /* buildings of this type that are not mid-upgrade */
 const vUpCost=l=>Math.round(Math.min(1000,200*l)*(1-upOff(blv(S.base.b.find(b=>b.t=="upg"&&!upping(b))||{})))); /* the Upgrader's level gives a discount */
@@ -224,6 +224,24 @@ async function rpc(fn,a,ka){const r=await fetch(API+fn,{method:"POST",keepalive:
 let syncing=Promise.resolve();
 function sync(base){if(!token)return syncing;return syncing=syncing.then(async()=>{const d=Math.round(delta);delta-=d;saveDelta();const us=uSig();try{await rpc("vg_sync",{p_token:token,p_delta:d,p_base:base||null,p_units:S.units},true);if(base){S.syncedSig=sigOf(base);S.dirty=false}S.syncedU=us;keep0()}catch(e){delta+=d;saveDelta();say(e.message)}})}
 /* save now, and try once more if the account did not take it */
+async function bountySet(target,pool,stars,people,rep){try{await syncNow();await rpc("vg_bounty_set",{p_token:token,p_target:target,p_pool:pool,p_stars:stars,p_people:people,p_repeat:rep});await load();bountyRefresh();say(bountySet.msg=pool?"Bounty is live.":"Bounty cancelled. Unclaimed money returned.");return true}catch(e){say(bountySet.msg=e.message);return false}}
+async function bountyPeek(p){if(!token||!p||p.id=="bot")return;try{const q=(await rpc("vg_bounty_list",{p_token:token})).filter(x=>x.target==p.id);if(q.length)say("🎯 "+q.map(x=>`$${x.per} for ${x.stars}★, ${x.slots_left} left`).join(" · "))}catch(e){}}
+async function openBounty(){if(!token)return say("Log in to set a bounty.");
+ const d=document.createElement("dialog");d.style.cssText="position:fixed;inset:0;margin:0;box-sizing:border-box;width:100%;max-width:100%;height:100%;max-height:100%;border:0;overflow:auto;background:var(--panel);color:inherit;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)";
+ const el=(t,txt,css)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(css)e.style.cssText=css;return e},wrap=el("div","","max-width:560px;margin:auto"),find=el("input","","width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:8px 0"),list=el("div"),x=()=>{d.close();d.remove()},msg=el("p","","font-weight:700");msg.setAttribute("role","status");
+ find.type="search";find.placeholder="Search players";d.onclose=()=>d.remove();
+ wrap.append(btn("Close",x),el("h2","🎯 Bounty Board"),find,msg,list);d.append(wrap);document.body.append(d);d.showModal();
+ let all=[],open=null;
+ const refresh=async()=>{try{all=await rpc("vg_bounty_list",{p_token:token});draw1()}catch(e){list.textContent="The bounty server did not answer. Run the new bounty.sql first."}};
+ const draw1=()=>{const q=find.value.trim().toLowerCase(),who=[{id:myId,name:($("name").value||"Me")+" (you)"},...players].filter(p=>String(p.name).toLowerCase().includes(q));
+  list.replaceChildren();if(!who.length)list.textContent="No player matches that name.";
+  for(const p of who){const on=all.filter(b=>b.target==p.id),mine=on.find(b=>b.mine),card=el("div","","border:2px solid var(--line);border-radius:10px;padding:10px;margin:8px 0");
+   card.append(el("b",p.name),el("div",on.length?on.map(b=>`$${b.per} × ${b.slots_left} for ${b.stars}★${b.mine?" (yours)":""}`).join(" · "):"No bounty","margin:4px 0;font-size:13px"),btn(open==p.id?"Hide":mine?"Change bounty":"Set bounty",()=>{open=open==p.id?null:p.id;draw1()}));
+   if(mine)card.append(" ",btn("Cancel bounty",async()=>{await bountySet(p.id,0,1,1,false);msg.textContent=bountySet.msg;refresh()}));
+   if(open==p.id){const f=el("div");f.innerHTML=`<p><label>Total money <input class="bp" type="number" min="1" value="500" style="width:90px"></label> <b class="bm"></b></p><p><label>Stars needed <select class="bs"><option>1</option><option>2</option><option>3</option></select></label></p><p><label>People who can get it (1-100) <input class="bn" type="number" min="1" max="100" value="5" style="width:60px"></label></p><p><label><input class="br" type="checkbox"> Same player can get it again</label></p>`;
+    const v=k=>f.querySelector(k),have=Math.floor(S.money),back=mine?mine.per*mine.slots_left:0;v(".bm").textContent=`You have $${have}`+(back?` (+$${back} back from this bounty)`:"");f.append(btn("Confirm bounty",async()=>{const m=+v(".bp").value|0,n=+v(".bn").value|0;if(n<1||n>100||m<n)return msg.textContent="Use 1-100 people and at least $1 each.";if(Math.floor(m/n)*n>Math.floor(S.money)+back)return msg.textContent="Not enough money for this bounty.";if(await bountySet(p.id,m,+v(".bs").value,n,v(".br").checked)){open=null;refresh()}msg.textContent=bountySet.msg}));card.append(f)}
+   list.append(card)}};
+ find.oninput=draw1;refresh()}
 async function syncNow(){await sync();if(token&&(uSig()!=S.syncedU||Math.round(delta))){await new Promise(r=>setTimeout(r,800));await sync()}}
 async function load(){if(!token)return draw();if(!synced)$("loading").hidden=false;try{await(synced?sync():syncing);const d=await rpc("vg_state",{p_token:token});myId=d.me.id;S.money=d.me.money+delta;$("name").value=d.me.name;const mine=S.owner===token&&S.dirty===true&&S.syncedSig!=null&&sigOf(S.base)!=S.syncedSig,localU=S.owner===token&&S.syncedU!=null&&uSig()!=S.syncedU;
  if(!d.me.base)await sync(base0());
@@ -231,7 +249,7 @@ async function load(){if(!token)return draw();if(!synced)$("loading").hidden=fal
   else{S.base=fix(d.me.base);if(!localU){S.units=fixU(d.me.units||S.units);S.syncedU=uSig()}S.syncedSig=sigOf(S.base)}}
  synced=true;lastAtk="";setTimeout(newsCheck,0);S.owner=token;players=d.players.filter(p=>p.id!=myId);S.notes=d.players.find(p=>p.id==myId)?.comments||[];keep()}catch(e){say("Offline: "+e.message)}$("loading").hidden=true;draw()}
 const creds=()=>{const n=$("name").value.trim(),p=$("pw").value;if(n.length<2)throw Error("Username must be at least 2 characters.");if(p.length<4)throw Error("Password must be at least 4 characters.");return{p_name:n,p_pass:p}};
-async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0;saveDelta()}$("pw").value="";$("apw").value="";synced=false;await load();$("auth").hidden=!!token;say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");say(e.message);$("aerr").textContent=/schema cache|Could not find the function/.test(e.message)?"Server not set up yet: run accounts.sql in Supabase (SQL Editor) once.":e.message;draw()}}
+async function enter(fn,fresh){try{const t=await rpc(fn,creds());token=t;localStorage.setItem("vr_token",t);if(fresh){localStorage.removeItem("ns");S={base:fresh0(),money:600,units:{laser:4,shield:2},pend:[0,0,0]};delta=0;saveDelta()}$("pw").value="";$("apw").value="";synced=false;await load();$("auth").hidden=!!token;say(fn=="vg_signup"?"Account created. You are online.":"Logged in. Welcome back!")}catch(e){token=null;localStorage.removeItem("vr_token");bounties=[];$("mybounty")?.remove();say(e.message);$("aerr").textContent=/schema cache|Could not find the function/.test(e.message)?"Server not set up yet: run accounts.sql in Supabase (SQL Editor) once.":e.message;draw()}}
 const fresh0=fresh;
 $("join").onclick=async()=>{if(token){await load();return say("Refreshed.")}await enter("vg_login",true)};
 $("signup").onclick=()=>enter("vg_signup",true);
@@ -252,7 +270,7 @@ const LOOK={
 fw:'<path d="M0-34C9-25 12-18 7-11 5-16 2-16 0-13-3-11-7-16-4-25-2-21 0-27 0-34Z"/><rect x="-24" y="-8" width="48" height="30" rx="3"/><path fill="none" d="M-24 2H24M-24 12H24M0-8V2M-12 2V12M12 2V12M0 12V22"/>',
 cannon:'<path d="M-24 22-18 8H18L24 22Z"/><rect x="-11" y="-8" width="22" height="18" rx="3"/><path d="M-7-8V-30H7V-8Z"/><path fill="none" d="M-13-33H13M-10-39H10"/><circle cy="2" r="4" fill="#000"/>',
 door:'<rect x="-20" y="-30" width="40" height="52" rx="4"/><path fill="none" d="M-13-23h26v38h-26Z"/><rect x="-7" y="-10" width="14" height="10" rx="1" fill="#000" stroke="none"/><path fill="none" stroke="#000" stroke-width="2.4" d="M-3.5-10v-4a3.5 3.5 0 0 1 7 0v4"/>',
-market:'<path fill="none" d="M-26 22H26M-26 22V-28"/><path fill="none" d="M-15-14V16M0-24V6M15-8V20"/><rect x="-19" y="-6" width="8" height="16" rx="1"/><rect x="-4" y="-18" width="8" height="18" rx="1"/><rect x="11" y="-2" width="8" height="14" rx="1"/><path fill="none" stroke-width="2.5" d="M-22 8-6-6 6 0 24-22"/>',
+bounty:'<circle fill="none" r="24"/><circle fill="none" r="10"/><path fill="none" d="M0-32V-16M0 16V32M-32 0H-16M16 0H32"/>',market:'<path fill="none" d="M-26 22H26M-26 22V-28"/><path fill="none" d="M-15-14V16M0-24V6M15-8V20"/><rect x="-19" y="-6" width="8" height="16" rx="1"/><rect x="-4" y="-18" width="8" height="18" rx="1"/><rect x="11" y="-2" width="8" height="14" rx="1"/><path fill="none" stroke-width="2.5" d="M-22 8-6-6 6 0 24-22"/>',
 decoy:'<path d="M0-30 24-17V9L0 22-24 9V-17Z"/><circle cy="-4" r="11" fill="none" stroke-dasharray="3 3"/><circle cy="-4" r="4" fill="#fff"/>',
 core:'<path d="M0-30 24-17V9L0 22-24 9V-17Z"/><circle cy="-4" r="11" fill="none"/><circle cy="-4" r="4" fill="#fff"/>',
 net:'<circle cy="-5" r="24"/><path fill="none" d="M-24-5H24M0-29C-15-15-15 5 0 19C15 5 15-15 0-29"/>',
@@ -357,7 +375,7 @@ function draw0(){
   const vcard=v=>{const d=V[v],b=btn("",()=>code(v)),poor=S.money<d[0],add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
    b.className+=" card"+(poor?" poor":"");
    b.append(add("b","Code "+v+" virus"),add("span",`$${d[0]}`,"price"),add("small",`${d[1]}s to build · owned ${S.units[v]}`),add("small",v=="laser"?"Fires at a wired building. Stacks for more damage.":"Protects its own building with a shield.","desc"));return b};
-  if(!document.body.classList.contains("fs"))section("Money",["mbank","gen","market"].map(card));
+  if(!document.body.classList.contains("fs"))section("Money",["mbank","gen","market","bounty"].map(card));
   if(!document.body.classList.contains("fs"))section("Defence",["sentry","ldef","cannon","door","fw","bug","hawk","detector","guard","decoy"].map(card));
   if(!document.body.classList.contains("fs"))section("Utility",["net","coder","vbank","upg"].map(card));
   if(!document.body.classList.contains("fs"))section("Viruses",["laser","shield"].map(vcard));
@@ -400,7 +418,7 @@ function upAll0(){if(token&&problem())return say("Wire every building to the Cor
 function allLabel(el){const q=upPlan(),t=!q.all?"Nothing to upgrade":!q.pick.length?"⬆ Upgrade all (need money)":`⬆ Upgrade all (${q.pick.length}) $${q.cost}`;if(el.textContent!=t)el.textContent=t;el.disabled=!q.pick.length}
 function upLabel(){const us=upBtn;if(!us||$("menu").hidden)return;for(const u of us){if(u.all){allLabel(u.el);continue}const b=S.base.b[u.i];if(!b)continue;const L=blv(b),busy=upping(b),max=L>=bmaxOf(b),cost=upCost(b.t,L),cr=S.units.crypto||0;
  if(u.fast){const t=busy?`⚡ Instant upgrade: skip the wait · 1 crypto (you have ${cr})`:"";if(u.el.textContent!=t)u.el.textContent=t;u.el.style.display=busy?"block":"none";u.el.disabled=cr<1;continue}
- const t=busy?`⏳ Upgrading ${mmss(b.up-Date.now())}`:max?(b.t=="core"?"⭐ 1 star Core":b.t=="market"?"No levels":"Max level"):`⬆ ${b.t=="core"?"⭐ Core to 1 star":"Upgrade"} $${cost} · ${mmss(upSecs(L,b.t)*1000)}`;
+ const t=busy?`⏳ Upgrading ${mmss(b.up-Date.now())}`:max?(b.t=="core"?"⭐ 1 star Core":b.t=="market"||b.t=="bounty"?"No levels":"Max level"):`⬆ ${b.t=="core"?"⭐ Core to 1 star":"Upgrade"} $${cost} · ${mmss(upSecs(L,b.t)*1000)}`;
  if(u.el.textContent!=t)u.el.textContent=t;u.el.disabled=busy||max||S.money<cost}}
 function instantUp(i){const b=S.base.b[i];if(!b||battle)return;if((S.units.crypto||0)<1)return say("You need 1 crypto for an instant upgrade.");
  if(!upping(b))return say("Start an upgrade first, then spend 1 crypto to skip its waiting time.");
@@ -461,7 +479,7 @@ function menu(i){
  const box=$("menu"),b=S.base.b[i],d=T[b.t];
  if(b.t=="gen"){const g=Math.min(Math.floor(b.s||0),Math.max(0,Math.floor(cap()-S.money)));if(g){b.s-=g;pay(g);keep();say(`Collected $${g}.`)}}
  sel=i;draw();
- const info=document.createElement("p"),sell=btn(i?`Sell $${sellV(d)}`:"Sell",()=>{
+ const info=document.createElement("p"),sell=btn(i?`Sell $${sellV(d)}`:"Sell",()=>{if(b.t=="bounty"&&token)bountySet(null,0,1,1,false);
   if(!confirm(`Are you sure you want to sell this ${d[0]} for $${sellV(d)}?`))return;
   S.base.b.splice(i,1);S.base.l=S.base.l.filter(l=>!l.includes(i)).map(l=>l.map(x=>x>i?x-1:x));pay(sellV(d));close();keep();draw();say(d[0]+" sold.")});
  sell.disabled=i==0;
@@ -469,7 +487,7 @@ function menu(i){
  const cmt=btn("Check comment",()=>{infoUI=null;info.className="cm";info.replaceChildren();const l=S.notes||[];mark({c:l.length});
   if(!l.length){info.textContent="No comments on your base yet.";return}
   for(const c of l){const e=document.createElement("div");e.textContent=c.by+": "+c.body;e.style.margin="3px 0";info.append(e)}});
- box.replaceChildren(btn("Info",()=>infoOpen(i,info))," ",sell,...(b.t=="core"||b.t=="decoy"?[" ",coreMode]:[]),...(b.t=="core"?[" ",cmt]:[]),...(b.t=="coder"?[" ",btn("Viruses",()=>{close();draw();vshow(true)})]:[]),...(b.t=="upg"?[" ",btn("Upgrades",()=>{close();draw();vshow(true)})]:[]),...(b.t=="mut"?[" ",btn("🧬 Mutate",()=>{close();draw();openMutator(-1)})]:[]),...(b.t=="market"?[" ",btn("📈 Open Market",()=>{close();draw();openMarket()})]:[]),info);
+ box.replaceChildren(btn("Info",()=>infoOpen(i,info))," ",sell,...(b.t=="core"||b.t=="decoy"?[" ",coreMode]:[]),...(b.t=="core"?[" ",cmt]:[]),...(b.t=="coder"?[" ",btn("Viruses",()=>{close();draw();vshow(true)})]:[]),...(b.t=="upg"?[" ",btn("Upgrades",()=>{close();draw();vshow(true)})]:[]),...(b.t=="mut"?[" ",btn("🧬 Mutate",()=>{close();draw();openMutator(-1)})]:[]),...(b.t=="market"?[" ",btn("📈 Open Market",()=>{close();draw();openMarket()})]:[]),...(b.t=="bounty"?[" ",btn("🎯 Bounties",()=>{close();draw();openBounty()})]:[]),info);
 
  {const st="display:block;width:100%;margin-bottom:6px;font-weight:700",mk=(f,o)=>{const el=btn("",()=>{f();upLabel()});el.style.cssText=st;return{el,i,...o}};
   const list=[mk(()=>startUp(i)),mk(()=>instantUp(i),{fast:true}),...(b.t=="core"?[mk(upAll,{all:true})]:[])];
@@ -483,7 +501,7 @@ function infoOpen(i,info){infoClose();const m=document.createElement("div"),card
  m.onclick=e=>{if(e.target===m)infoClose()};body.append(info);card.append(x,body);m.append(card);document.body.append(m);
  infoUI={i,info,sig:"",timer:null};renderInfo(true)}
 function close(){$("menu").hidden=true;sel=null;infoClose();upBtn=null}
-const ABOUT={market:"Opens a full-screen market with one global stock, NET Corp. The price rises when people buy and falls when they sell, with no limit up or down. Every player sees the same price, and what players buy and sell moves it for everyone. You can pick from 8 chart looks. Buy shares with money and sell them back to earn a profit. You buy 1% above the quote and sell 1% below it. Needs a 1-star Core. Max 1, no levels.",fw:"Has huge HP but no resistance of its own, like a Code Gate. Every building wired to a working Firewall takes less damage from all attacks (20% less at level 1, up to 50% at level 20). Resistance never stacks, and it does not work on Code Gates or other Firewalls. A captured, switched-off or stunned Firewall gives nothing. Needs a 1-star Core. Max 2.",decoy:"Looks exactly like a Core to attackers. When an attack starts, the real Core is picked at random from your Core and your Decoy Cores, and attackers cannot tell which. They only learn a Core was fake when they control it, and a fake gives no Core point. Needs a 1-star Core. Max 3, and each one costs more. Kraken ignores it.",hawk:"Flies around and attacks the lowest-health building you control within 4 wires. Only one allowed. Needs a 1-star Core.",mut:"Gives one tower a trait. Traits: Extra Ports (+1/+2/+3 wires), Overclock (+7.5% damage per level, or +7.5% healing per level on an A.I. Beetle) or Hardened (+12% HP per level), level 1 common, 2 rare, 3 epic. Roll for a trait, then change to it or keep what the tower has. Each upgrade makes rolls cheaper, rarer traits likelier, and adds HP. 3 wires, and attackers can put 3 viruses on it. Needs a 1-star Core. 11 levels.",guard:"Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building. A broken shield is rebuilt after a few seconds while the Guardian still works.",core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",upg:"Upgrades a whole virus type, up to level 15 (level 25 with an Evolver at level 11+). Its own level makes upgrades cheaper.",vbank:"Stores 10 viruses.",mbank:"Adds $5000 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.",gen:"Makes money. Tap it to collect. Holds less loot than a Database when raided.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away.",cannon:"Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.",detector:"Makes stealth programs (Access, Wraith) cost more visibility on every building within 3 wires of it, so the attacker is spotted sooner. A higher level raises the cost more. A captured, switched-off or Wraithed Scanner does nothing.",door:"Locked: it blocks 80% of laser and gun damage (80% at level 1, 90% at level 20, and it never reaches 100%). Only a Decrypter virus can break the lock."};
+const ABOUT={bounty:"Put your own money up as a bounty on any player, including yourself. Attackers who earn enough stars get an equal share. No levels. Save your base so others can see it.",market:"Opens a full-screen market with one global stock, NET Corp. The price rises when people buy and falls when they sell, with no limit up or down. Every player sees the same price, and what players buy and sell moves it for everyone. You can pick from 8 chart looks. Buy shares with money and sell them back to earn a profit. You buy 1% above the quote and sell 1% below it. Needs a 1-star Core. Max 1, no levels.",fw:"Has huge HP but no resistance of its own, like a Code Gate. Every building wired to a working Firewall takes less damage from all attacks (20% less at level 1, up to 50% at level 20). Resistance never stacks, and it does not work on Code Gates or other Firewalls. A captured, switched-off or stunned Firewall gives nothing. Needs a 1-star Core. Max 2.",decoy:"Looks exactly like a Core to attackers. When an attack starts, the real Core is picked at random from your Core and your Decoy Cores, and attackers cannot tell which. They only learn a Core was fake when they control it, and a fake gives no Core point. Needs a 1-star Core. Max 3, and each one costs more. Kraken ignores it.",hawk:"Flies around and attacks the lowest-health building you control within 4 wires. Only one allowed. Needs a 1-star Core.",mut:"Gives one tower a trait. Traits: Extra Ports (+1/+2/+3 wires), Overclock (+7.5% damage per level, or +7.5% healing per level on an A.I. Beetle) or Hardened (+12% HP per level), level 1 common, 2 rare, 3 epic. Roll for a trait, then change to it or keep what the tower has. Each upgrade makes rolls cheaper, rarer traits likelier, and adds HP. 3 wires, and attackers can put 3 viruses on it. Needs a 1-star Core. 11 levels.",guard:"Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building. A broken shield is rebuilt after a few seconds while the Guardian still works.",core:"Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.",net:"Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.",coder:"Makes viruses.",upg:"Upgrades a whole virus type, up to level 15 (level 25 with an Evolver at level 11+). Its own level makes upgrades cheaper.",vbank:"Stores 10 viruses.",mbank:"Adds $5000 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.",gen:"Makes money. Tap it to collect. Holds less loot than a Database when raided.",sentry:"Sends anti-virus along wires to win back red buildings.",ldef:"Fires a black laser at a red building wired to it.",bug:"Flies around and heals one hurt building at a time, up to 4 wires away.",cannon:"Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.",detector:"Makes stealth programs (Access, Wraith) cost more visibility on every building within 3 wires of it, so the attacker is spotted sooner. A higher level raises the cost more. A captured, switched-off or Wraithed Scanner does nothing.",door:"Locked: it blocks 80% of laser and gun damage (80% at level 1, 90% at level 20, and it never reaches 100%). Only a Decrypter virus can break the lock."};
 const map=$("map");
 /* camera: the map is endless; drag empty space to move the view */
 const cam={x:0,y:0,z:1,init:false,bat:false},MAXLEN=190;
@@ -630,7 +648,7 @@ $("go").onclick=async()=>{
  const base=structuredClone(p.base);{const c0=base.b.find(x=>x.t=="core");if(c0)base.b.forEach(x=>{if(x.t=="decoy"){x.lv=c0.lv;if(c0.tr)x.tr={...c0.tr};else delete x.tr}})} /* a Decoy Core copies the real Core: same level, HP and trait */
  const cap=!practice&&stars(base)<1?15:25,LV=Object.fromEntries(Object.entries(S.units.lv||{}).map(([v,l])=>[v,Math.min(l,cap)])),capped=Object.values(S.units.lv||{}).some(l=>l>cap);
  battle={p,base,log:[],time:timeFor(base),detect:0,invis:false,stealthEnded:false,accessNodes:new Set(),visibility:0,u:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1,bomb:4,access:5,wraith:2,protector:3,blaster:4,shocker:3,kraken:3,ovl:20,slot:5}:S.units,u0:practice?{laser:30,shield:15,gun:15,decrypter:6,spread:1,bomb:4,access:5,wraith:2,protector:3,blaster:4,shocker:3,kraken:3,ovl:20,slot:5,lv:{...S.units.lv}}:{...S.units,lv:{...LV}},lv:practice?{...S.units.lv}:{...LV},n:nodes(base)};
- $("cbox").textContent="";tool="laser";sel=null;$("btimer").textContent="⏱ "+mmss(battle.time*1000);say(`Attack started. You have ${battle.time} seconds.`+(capped?" Your viruses are lowered to level 15 against a 0-star Core.":""));draw();
+ $("cbox").textContent="";tool="laser";sel=null;$("btimer").textContent="⏱ "+mmss(battle.time*1000);bountyPeek(battle.p);say(`Attack started. You have ${battle.time} seconds.`+(capped?" Your viruses are lowered to level 15 against a 0-star Core.":""));draw();
 };
 const nodes0=base=>base.b.map(b=>{const L=b.lv||1,off=b.t!="net"&&b.t!="core"&&b.t!="decoy"&&!!(b.off||b.up>Date.now()),hp=Math.round(hpAt(b.t,L)*hpM(b)); /* a building that is mid-upgrade is offline for the whole battle */
  return{hp,max:hp,dm:dmM(b),lv:L,off,slots:b.t=="net"?2+L:T[b.t][1],red:b.t=="net",sh:0,v:[],anti:b.t=="sentry"&&!off,hits:0,cool:1,lock:b.t=="door"&&!off,charge:0,gs:0,gsMax:0}});
@@ -859,6 +877,7 @@ async function end(gave){
  if(B.p.id!="bot"){await syncNow();const farm=live&&B.loot&&!B.loot.practice?Math.floor(B.loot.got.reduce((a,c)=>a+c,0)):0; /* money drained from the Databases and Farms you controlled */
   if(win)try{const a=await rpc("vg_raid",{p_token:token,p_victim:B.p.id,p_version:B.p.version,p_cost:spentCost(B)});t+=`You stole $${a}.`;stolen=a;await attach()}catch(e){t+=e.message+" ";if(farm){pay(farm);stolen=farm;t+=`You still earned $${farm} from the farms you controlled.`}}
   else if(farm){pay(farm);stolen=farm;t+=`You earned $${farm} from the farms you controlled.`}
+  if(live)try{const n=await rpc("vg_bounty_claim",{p_token:token,p_victim:B.p.id,p_stars:Math.min(3,Object.keys(B.pts||{}).length)});if(n)t+=` 🎯 Bounty claimed: $${n}.`}catch(e){}
   await load()}
  if(live)try{questEnd({win,pts:rec.points,stolen,coins,spent:spentCost(B)})}catch(e){}
  (S.myAttacks=S.myAttacks||[]).unshift({t:Date.now(),name:B.p.name,won:win,amount:stolen,points:rec.points,gaveUp:rec.gaveUp,left:rec.left,spent:B.sp||{},replay:rec});S.myAttacks.length=Math.min(S.myAttacks.length,20);
@@ -1395,7 +1414,7 @@ function bcard(k){const d=T[k],lock=!!locked(k),full=count(k)>=d[3]||lock,poor=S
  b.append(pic,add("b",d[0]),add("span",`$${d[2]}`,"price"),add("small",`HP ${d[4]} · ${d[1]} wires`),add("small",lock?"🔒 Needs 1-star Core":`${count(k)}/${d[3]} built`));b.title=ABOUT[k]||"";return b}
 let btab=0;
 function fillBuild(){const p=$("bpanel");p.textContent="";
- const tabs=[["Money",["mbank","gen","market"]],["Defence",["sentry","ldef","cannon","door","fw","bug","hawk","detector","guard","decoy"]],["Utility",["net","coder","vbank","upg","mut"]]];
+ const tabs=[["Money",["mbank","gen","market","bounty"]],["Defence",["sentry","ldef","cannon","door","fw","bug","hawk","detector","guard","decoy"]],["Utility",["net","coder","vbank","upg","mut"]]];
  const bar=document.createElement("div"),strip=document.createElement("div");bar.className="tabs";strip.className="strip";
  tabs.forEach(([n],i)=>bar.append(btn(n,()=>{btab=i;fillBuild()},btab==i)));
  strip.append(...tabs[btab][1].map(bcard));p.append(bar,strip)}
@@ -1422,8 +1441,14 @@ const seenKey=()=>"seen_"+myId,seen=()=>{try{return JSON.parse(localStorage.getI
 function mark(o){try{localStorage.setItem(seenKey(),JSON.stringify({...seen(),...o}))}catch(e){}newsShow()}
 function newsShow(){const on=!!(token&&synced),x=on?seen():{};news={c:on&&(S.notes||[]).length>(x.c||0),a:on&&!!lastAtk&&lastAtk>(x.a||"")};
  $("bHist").classList.toggle("dot",news.a);if(!battle&&!press)draw()}
-let checking=false;
-async function newsCheck(){if(!token||!synced||battle||document.hidden||checking)return;checking=true;const t=token;
+let checking=false,bounties=[];
+const bountyText=id=>bounties.filter(b=>b.target==id).map(b=>`$${b.per} for ${b.stars}★ (${b.slots_left} left${b.repeats?", repeatable":""})`).join(" · ");
+async function bountyRefresh(){const t=token;if(!t)return;try{const q=await rpc("vg_bounty_list",{p_token:t});if(t!=token)return;bounties=q;
+ let c=$("mybounty");if(!c){c=btn("",()=>say("🎯 Bounty on you: "+bountyText(myId)));c.id="mybounty";$("wallet").append(c)}
+ const total=q.filter(b=>b.target==myId).reduce((a,b)=>a+b.per*b.slots_left,0),txt=`🎯 Bounty on you: $${total}`;
+ c.hidden=!total;if(total&&c.textContent!=txt)say(txt);c.textContent=total?txt:"";
+ const box=document.querySelector(".res");if(box&&found.length)pcards(box)}catch(e){}}
+async function newsCheck(){if(!token||!synced||battle||document.hidden||checking)return;checking=true;bountyRefresh();const t=token;
  try{const[d,h]=await Promise.all([rpc("vg_state",{p_token:t}),rpc("vg_history",{p_token:t})]);
   if(t==token){const me=d.players.find(p=>p.id==myId);if(me)S.notes=me.comments;lastAtk=h.reduce((m,a)=>a.created_at>m?a.created_at:m,"");
    if(!$("hpanel").hidden&&!htab&&lastAtk)mark({a:lastAtk});else newsShow()}}catch(e){}checking=false}
@@ -1436,7 +1461,7 @@ function pcards(box){box.textContent="";
   c.className="pcard";n.textContent=p.name;
   e.textContent=`Can earn about $${Math.floor(p.money*.25)} (25% of their $${Math.floor(p.money)})`;
   pt.textContent=`3 points to win · ${p.base?.b?.length??"?"} buildings${p.raided?" · raided before (no more crypto)":""}`;
-  info.append(n,e,pt);
+  info.append(n,e,pt);const bt=bountyText(p.id);if(bt){const k=document.createElement("div");k.textContent="🎯 Bounty: "+bt;k.style.cssText="color:#f43f5e;font-weight:800";info.append(k)}
   const go=btn("⚔ Attack",()=>{$("target").value=p.id;S.pick=p.id;sp.hidden=true;$("go").click()});
   info.style.minWidth="0";
   c.append(info,go);box.append(c)})}
@@ -1449,7 +1474,7 @@ function searchPlayers(box){
  const mix=()=>pool.map(p=>[Math.random(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),picks=[];
  const want=found_n();
  while(picks.length<want)picks.push(...mix().slice(0,want-picks.length)); /* fewer players than that: repeat them */
- found=picks.map(p=>p.id);draw();say(`Found ${picks.length} players for $${SEARCH_COST}.`);buildSearch()}
+ found=picks.map(p=>p.id);bountyRefresh();draw();say(`Found ${picks.length} players for $${SEARCH_COST}.`);buildSearch()}
 function buildSearch(){
  sp.textContent="";
  const sec=(t,...kids)=>{const d=document.createElement("div"),h=document.createElement("h3");d.className="ssec";h.textContent=t;d.append(h,...kids);sp.append(d);return d};
