@@ -999,7 +999,7 @@ function krakens(dt){const B=battle;
  B.n.forEach((n,from)=>{if(!n.red||n.stun>0)return;for(const v of n.v){if(v.t!=="kraken"||v.wait>0)continue;
   const isCore=B.base.b[from].t==="core",open=links(from,B.base).filter(j=>!B.n[j].red&&B.n[j].hp>0&&B.base.b[j].t!=="net");
   let tg=[],k=v.k||1;
-  if(isCore){tg=open;k=1}else{const c=open.filter(j=>d[j]<d[from]).sort((a,b)=>d[a]-d[b]);if(c.length)tg=[c[0]]}
+  if(isCore){tg=open;k=1}else{const c=open.filter(j=>d[j]<d[from]).sort((a,b)=>d[a]-d[b]);if(c.length)tg=[c[0]];for(const j of open)if(B.n[j].kt&&d[j]>=d[from]&&!tg.includes(j))tg.push(j)} /* a point the Kraken held and lost is taken back from any side */
   for(const to of tg){hitN(to,KRAKEN.dmg*power(B.lv,"kraken")*k*resOf(to));(B.n[to].kr=B.n[to].kr||{})[from]=k;B.tents.push({from,to})}}})}
 /* Shocker: every few seconds it stuns every wired building you do not control */
 function shockers(dt){const B=battle;
@@ -1044,7 +1044,7 @@ function step0(dt){
  for(const {to} of bullets())hitN(to,1*power(B.lv,"gun")*res(to));
  for(const {to} of sprays())hitN(to,1*power(B.lv,"spread")*res(to));
  bombs(res);spreadTick(dt);blasters(dt);krakens(dt);shockers(dt);orbsTick(dt,res);
- B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,gs:0,gsMax:0,v:[],was:n.anti,anti:false,hits:0,stun:0});if(n.kr){n.krHold=Object.keys(n.kr).map(Number);const k=Object.values(n.kr).reduce((t,x)=>t+x,0);n.kr=null;if(n.slots>0)n.v.push({t:"kraken",wait:0,k:Math.max(1,k)})}}});
+ B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,gs:0,gsMax:0,v:[],was:n.anti,anti:false,hits:0,stun:0});if(n.kr){n.krHold=Object.keys(n.kr).map(Number);const k=Object.values(n.kr).reduce((t,x)=>t+x,0);n.kr=null;n.kt=true;n.v.push({t:"kraken",wait:0,k:Math.max(1,k)})}}});
  for(const {from,to} of guns())damage(to,4*F(B.n[from].lv,.3)*(B.n[from].dm||1));
  cannons(dt);decrypt(dt);
  bugTick();hawkTick();
