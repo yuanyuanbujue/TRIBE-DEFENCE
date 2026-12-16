@@ -184,7 +184,7 @@ const BSTAT={
  hawk:L=>[["Attack",(6*F(L,.3)).toFixed(1)+" dmg/s"],["Range","4 wires"]],
  mut:L=>[["Roll price","$"+mutCost(L)],["Common",Math.round(mutOdds(L)[0])+"%"],["Rare",Math.round(mutOdds(L)[1])+"%"],["Epic",Math.round(mutOdds(L)[2])+"%"]],
  upg:L=>[["Virus upgrade cost","-"+Math.round(upOff(L)*100)+"%"]]};
-const OFFTXT={fw:"gives no resistance",mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",hawk:"does not attack",gen:"makes no money",mbank:"adds no money space",vbank:"stores no viruses",coder:"cannot code viruses",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
+const OFFTXT={fw:"gives no resistance",mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",hawk:"does not attack",gen:"makes no money",mbank:"keeps its money space at its current level",vbank:"stores no viruses",coder:"keeps coding viruses at its current level",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
 const fresh=()=>({b:[{t:"core",c:14},{t:"net",c:12,s:0},{t:"mbank",c:15}],l:[[1,0],[0,2]]});
 const bot={id:"bot",name:"Practice bot",money:0,base:{b:[{t:"core",c:16},{t:"net",c:12},{t:"gen",c:13},{t:"door",c:14},{t:"sentry",c:15},{t:"mbank",c:10},{t:"vbank",c:22},{t:"cannon",c:21}],l:[[1,2],[2,3],[3,4],[4,0],[0,5],[0,6],[4,7]]},comments:[]};
 let S={base:fresh(),money:600,units:{laser:4,shield:2},pend:[0,0,0]},token=null,myId=null,players=[],delta=0,tool="move",sel=null,queue=[],battle=null;
@@ -215,7 +215,7 @@ const count=(t,b=S.base)=>b.b.filter(x=>x.t==t).length;
 let ADJ=null; /* adjacency cache: valid only while one draw() or step() runs */
 const mkAdj=b=>{const a=b.b.map(()=>[]);for(const l of b.l){if(a[l[0]])a[l[0]].push(l[1]);if(a[l[1]])a[l[1]].push(l[0])}return{b,a}};
 const links=(i,b)=>ADJ&&ADJ.b===b&&ADJ.a[i]?ADJ.a[i]:b.l.filter(l=>l.includes(i)).map(l=>l[0]==i?l[1]:l[0]);
-const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"&&!upping(b)?Math.round(5000*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"&&!upping(b)?5+5*blv(b):0),0);
+const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"?Math.round(5000*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"&&!upping(b)?5+5*blv(b):0),0);
 const pay=n=>{S.money+=n;delta+=n;saveDelta()};
 function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j of links(q.pop(),b))if(!seen.has(j)){seen.add(j);q.push(j)}return seen.size==b.b.length}
 
@@ -597,9 +597,9 @@ let qid=null;
 function qload(){if(token&&!synced)return false;const id="vq_"+(token?myId:"guest");if(id!==qid){qid=id;queue=[];try{queue=JSON.parse(localStorage.getItem(id))||[]}catch(e){}}return true}
 function qsave(){try{localStorage.setItem(qid,JSON.stringify(queue))}catch(e){}}
 let qlast=Date.now();
-const codeMs=v=>V[v][1]*1000/F(blv(S.base.b.find(b=>b.t=="coder"&&!upping(b))||{}),.25); /* a higher level Coder codes faster */
+const codeMs=v=>V[v][1]*1000/F(blv(S.base.b.find(b=>b.t=="coder")||{}),.25); /* a higher level Coder codes faster */
 function qrun(){if(!qload())return;fixU(S.units);
- {const now=Date.now(),dt=Math.min(2000,now-qlast);qlast=now;if(queue.length&&count("coder")&&!act("coder"))for(const x of queue)x.end+=dt} /* coding pauses while the Coder upgrades */let n=0,v;while(queue[0]&&queue[0].end<=Date.now()){v=queue.shift().v;S.units[v]++;n++}
+ {const now=Date.now(),dt=Math.min(2000,now-qlast);qlast=now;} /* the Coder keeps coding while it upgrades */let n=0,v;while(queue[0]&&queue[0].end<=Date.now()){v=queue.shift().v;S.units[v]++;n++}
  if(n){qsave();keep();sync();say(n>1?n+" viruses stored.":nm(v)+" virus stored.");draw()}}
 /* cancel one queued virus, give the money back and move the later ones up */
 function qcancel(x){qrun();const i=queue.indexOf(x);if(i<0)return;queue.splice(i,1);
@@ -613,7 +613,6 @@ function code(v){
  if(v=="slot"&&stars(S.base)<1)return say("Slot Expander needs a 1-star Core.");
  if(!qload())return say("Still connecting. Try again in a moment.");
  if(!count("coder"))return say("Build a Virus Coder first.");
- if(!act("coder"))return say("The Coder is upgrading. It cannot code viruses until it is done.");
  if(total(S.units)+qsize()+vsize(v)>vcap())return say(vsize(v)>1?`${nm(v)} needs ${vsize(v)} free spaces in your V-Bank.`:"V-Banks are full. Build another one.");
  const c=vcost(v,lvl(S.units.lv,v));if(S.money<c)return say("Not enough money.");
  pay(-c);queue.push({v,c,end:Math.max(Date.now(),queue.at(-1)?.end||0)+codeMs(v)});qsave();keep();draw();say("Coding "+nm(v)+"…");
@@ -1086,17 +1085,63 @@ function tracer(m,base,from,to,k,col){
  mk("circle",{cx:sx,cy:sy,r:0,fill:col,opacity:0},[["r",9,0,D*.4],["opacity",1,0,D*.4]]);
  mk("circle",{cx:ex,cy:ey,r:2,fill:"none",stroke:col,"stroke-width":2,opacity:0},[["r",2,13,D*.45,fly],["opacity",1,0,D*.45,fly]]);
  mk("circle",{cx:ex,cy:ey,r:0,fill:"#fff",opacity:0},[["r",5,0,D*.3,fly],["opacity",1,0,D*.3,fly]])}
+/* ---------- virus visuals: every virus type gets its own look ---------- */
+function vfx(m,tag,at,anims,rep){const e=el(tag,{"pointer-events":"none",...at});
+ for(const [attr,f,t,dur,delay] of anims||[]){const an=el("animate",{attributeName:attr,from:f,to:t,dur:dur+"s",fill:rep?"remove":"freeze",begin:"indefinite"});if(rep)an.setAttribute("repeatCount","indefinite");an.dataset.d=delay||0;e.append(an)}
+ m.append(e);for(const an of e.children){if(an.beginElementAt)an.beginElementAt(+an.dataset.d);else an.beginElement?.()}return e}
+const vD=()=>.5/(battle?.speed||1);
+function beam(m,base,a,b,w,c,op,dash){const p=base.b[a],q=base.b[b];return vfx(m,"line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:c,"stroke-width":w,"stroke-linecap":"round",opacity:op,...(dash?{"stroke-dasharray":dash}:{})},dash?[["stroke-dashoffset",24,0,.25]]:[],!!dash)}
+/* Laser: hot red beam, white core, pulsing impact */
+function laserFx(m,base,e){const w=2+2*e.count,z=base.b[e.to];
+ beam(m,base,e.from,e.to,w+9,"#ff1744",.22);beam(m,base,e.from,e.to,w+2,"#ff3b3b",.95,"16 8");beam(m,base,e.from,e.to,.6+w*.35,"#fff",1,"16 8");
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:8,fill:"#ff3b3b",opacity:.55},[["r",6,15,.5],["opacity",.7,0,.5]],true);vfx(m,"circle",{cx:z.x,cy:z.y,r:3+e.count,fill:"#fff"})}
+/* Overload Laser: thick golden beam with sparks */
+function ovlFx(m,base,e){const z=base.b[e.to],a=base.b[e.from];
+ beam(m,base,e.from,e.to,20,"#f59e0b",.2);beam(m,base,e.from,e.to,10,"#ffb800",.95,"26 6");beam(m,base,e.from,e.to,3.2,"#fff",1,"26 6");
+ for(let k=0;k<6;k++){const ang=k*Math.PI/3+tick*.5;vfx(m,"line",{x1:z.x,y1:z.y,x2:z.x+Math.cos(ang)*20,y2:z.y+Math.sin(ang)*20,stroke:"#ffe08a","stroke-width":2.5,"stroke-linecap":"round"})}
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:12,fill:"#ffd23f",opacity:.6},[["r",8,20,.45],["opacity",.8,0,.45]],true)}
+/* Kraken: writhing tentacle with suckers */
+function krakenFx(m,base,from,to){const a=base.b[from],z=base.b[to],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,N=24,ph=tick*.9,amp=Math.min(15,len*.15);
+ const pt=t=>{const w=Math.sin(Math.PI*t)*amp*Math.sin(t*11-ph);return[a.x+dx*t+nx*w,a.y+dy*t+ny*w]};
+ let d="";for(let i=0;i<=N;i++){const [x,y]=pt(i/N);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}
+ const P=(w,c,op)=>vfx(m,"path",{d,fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round",opacity:op});
+ P(14,"#1e0a3c",.5);P(10,"#6d28d9",1);P(6,"#0d9488",1);P(2,"#99f6e4",.9);
+ for(let k=1;k<=6;k++){const [x,y]=pt(k/7);vfx(m,"circle",{cx:x,cy:y,r:3.4-k*.2,fill:"#f5d0fe",stroke:"#3b0764","stroke-width":1})}
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:24,fill:"none",stroke:"#a78bfa","stroke-width":3,"stroke-dasharray":"7 6"},[["stroke-dashoffset",0,26,1.4]],true);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:7,fill:"#14b8a6",stroke:"#fff","stroke-width":1.5})}
+/* Shocker: jagged lightning that flickers, with an electric burst */
+function boltFx(m,base,from,to){const a=base.b[from],z=base.b[to],dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,N=Math.max(6,Math.round(len/11));
+ let d="M"+a.x+" "+a.y;for(let i=1;i<N;i++){const t=i/N,j=(Math.random()-.5)*26;d+="L"+(a.x+dx*t+nx*j).toFixed(1)+" "+(a.y+dy*t+ny*j).toFixed(1)}d+="L"+z.x+" "+z.y;
+ const P=(w,c,op)=>vfx(m,"path",{d,fill:"none",stroke:c,"stroke-width":w,"stroke-linejoin":"bevel","stroke-linecap":"round",opacity:op},[["opacity",op,op*.4,.14]],true);
+ P(14,"#3b82f6",.3);P(5,"#fde047",1);P(1.8,"#fff",1);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:8,fill:"none",stroke:"#fde047","stroke-width":3},[["r",8,34,.5],["opacity",1,0,.5]],true);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:5,fill:"none",stroke:"#60a5fa","stroke-width":2},[["r",5,24,.5,.15],["opacity",1,0,.5,.15]],true);
+ for(let k=0;k<5;k++){const ang=Math.random()*6.28,r1=10,r2=20+Math.random()*12;vfx(m,"line",{x1:z.x+Math.cos(ang)*r1,y1:z.y+Math.sin(ang)*r1,x2:z.x+Math.cos(ang)*r2,y2:z.y+Math.sin(ang)*r2,stroke:"#fff","stroke-width":1.6,"stroke-linecap":"round"})}}
+/* Maniac (brute force): fireball with shockwave and rays */
+function boomFx(m,base,from,to){const z=base.b[to],D=vD();
+ beam(m,base,from,to,3,"#ff7a45",.7,"6 6");
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:6,fill:"#ff8c00",opacity:.9},[["r",6,46,D*.9],["opacity",.9,0,D*.9]]);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:4,fill:"#fff7ae"},[["r",4,24,D*.6],["opacity",1,0,D*.6]]);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:10,fill:"none",stroke:"#ef4444","stroke-width":4},[["r",10,56,D],["opacity",1,0,D]]);
+ for(let k=0;k<10;k++){const ang=k*Math.PI/5,x1=z.x+Math.cos(ang)*14,y1=z.y+Math.sin(ang)*14,r2=(k%2?46:62);
+  vfx(m,"line",{x1,y1,x2:x1,y2:y1,stroke:k%2?"#ffd23f":"#ff5a1f","stroke-width":3.5,"stroke-linecap":"round"},[["x2",x1,z.x+Math.cos(ang)*r2,D*.5],["y2",y1,z.y+Math.sin(ang)*r2,D*.5],["opacity",1,0,D*.8]])}}
+/* Decrypter: streaming binary key and a green unlock burst */
+function unlockFx(m,base,from,to){const a=base.b[from],z=base.b[to];
+ beam(m,base,from,to,7,"#22d3ee",.25);beam(m,base,from,to,2.5,"#4ade80",1,"4 8");
+ for(let k=1;k<=6;k++){const t=k/7,x=a.x+(z.x-a.x)*t,y=a.y+(z.y-a.y)*t;const e=vfx(m,"text",{x,y:y+4,"text-anchor":"middle",style:"font:800 12px ui-monospace,monospace;fill:#86efac;stroke:#052e16;stroke-width:2.5;paint-order:stroke"});e.textContent=(k+tick)%2?"1":"0"}
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:10,fill:"none",stroke:"#4ade80","stroke-width":3,"stroke-dasharray":"6 4"},[["r",10,42,.7],["opacity",1,0,.7]]);
+ vfx(m,"circle",{cx:z.x,cy:z.y,r:6,fill:"#4ade80",opacity:.8},[["r",6,0,.6],["opacity",.9,0,.6]])}
 function effects(m,base){
  const line=(a,b,f,colour,w,dash)=>{const p=base.b[a],q=base.b[b],l=el("line",{x1:p.x,y1:p.y,x2:p.x+(q.x-p.x)*f,y2:p.y+(q.y-p.y)*f,stroke:colour,"stroke-width":w,"stroke-linecap":"round","pointer-events":"none"});
   if(dash){l.setAttribute("stroke-dasharray",dash);l.append(el("animate",{attributeName:"stroke-dashoffset",from:24,to:0,dur:"0.25s",repeatCount:"indefinite"}))}m.append(l)};
  for(const e of bullets())tracer(m,base,e.from,e.to,e.k,"#ffd23f");
  for(const e of sprays())tracer(m,base,e.from,e.to,e.k,"#ff6ec7");
- for(const e of ovlShots()){line(e.from,e.to,1,"#ffb800",5,"16 8");line(e.from,e.to,1,"#fff",1.2,"16 8")}
- for(const e of shots()){line(e.from,e.to,1,"#ff3b3b",2+2*e.count,"16 8");line(e.from,e.to,1,"#fff",.5+.5*e.count,"16 8")}
- for(const e of battle.tents||[]){line(e.from,e.to,1,"#a855f7",8);line(e.from,e.to,1,"#e9d5ff",2.5)}
- for(const e of battle.zaps||[]){line(e.from,e.to,1,"#ff7a45",10);line(e.from,e.to,1,"#fff",3)}
- for(const e of battle.flash||[]){line(e.from,e.to,1,"#c084fc",8);line(e.from,e.to,1,"#fff",2.5)}
- for(const e of battle.shocks||[]){line(e.from,e.to,1,"#facc15",9,"10 6");line(e.from,e.to,1,"#fff",2.5)}
+ for(const e of ovlShots())ovlFx(m,base,e);
+ for(const e of shots())laserFx(m,base,e);
+ for(const e of battle.tents||[])krakenFx(m,base,e.from,e.to);
+ for(const e of battle.zaps||[])boomFx(m,base,e.from,e.to);
+ for(const e of battle.flash||[])unlockFx(m,base,e.from,e.to);
+ for(const e of battle.shocks||[])boltFx(m,base,e.from,e.to);
 }
 function pellets(m,base){
  for(const e of guns()){const a=base.b[e.from],b=base.b[e.to],at={x1:a.x,y1:a.y,x2:b.x,y2:b.y,"pointer-events":"none","stroke-linecap":"round"};
@@ -1109,7 +1154,7 @@ function pellets(m,base){
  for(const p of battle.orbs||[]){const a=base.b[p.from],b=base.b[p.to],at=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f],[x,y]=at(Math.min(1,p.t/p.dur)),[x2,y2]=at(Math.min(1,(p.t+.5)/p.dur));
   const orb=(r,fill,op)=>{const c=el("circle",{cx:x,cy:y,r,fill,opacity:op,stroke:"#fff","stroke-width":r>9?0:1.5,"pointer-events":"none"});
    for(const [k,v,w] of [["cx",x,x2],["cy",y,y2]])c.append(el("animate",{attributeName:k,from:v,to:w,dur:DUR(),fill:"freeze",begin:"indefinite"}));m.append(c);for(const an of c.children)an.beginElement?.()};
-  const z=p.hit=="cannon"?1.35:1;orb(16*z,"#a855f7",.3);orb(9*z,"#c084fc",1);orb(4*z,"#f5e9ff",1)}
+  const z=p.hit=="cannon"?1.35:1;if(p.hit=="blaster"){orb(18,"#0ea5e9",.25);orb(11,"#38bdf8",.9);orb(5.5,"#e0f2fe",1)}else{orb(16*z,"#a855f7",.3);orb(9*z,"#c084fc",1);orb(4*z,"#f5e9ff",1)}}
  for(const p of battle.balls||[]){const a=base.b[p.from],b=base.b[p.to],at=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f];
   const [x,y]=at(p.t),[x2,y2]=at(Math.min(1,p.t+.5));
   const c=el("circle",{cx:x,cy:y,r:6,fill:"#000",stroke:"#fff","stroke-width":1.5,"pointer-events":"none"});
@@ -1154,8 +1199,10 @@ function aura(g,n,i){
   fx("path",{d:"M22-30 26-26 32-34",stroke:"#fff","stroke-width":2.5});
  }
  else if(!n.red&&n.hits)for(let k=0;k<n.hits;k++)g.append(el("circle",{cx:24-k*9,cy:-28,r:3.5,fill:"#000",stroke:"#fff"}));
- if(n.sh>0)ring(31,"#4de1ff","none");
- n.v.forEach((v,k)=>g.append(el("circle",{cx:-24+k*10,cy:-28,r:4,fill:v.t=="laser"?"#ff3b3b":v.t=="gun"?"#ffd23f":v.t=="decrypter"?"#c084fc":v.t=="spread"?"#ff6ec7":v.t=="bomb"?"#ff8c00":v.t=="ovl"?"#ffb800":"#4de1ff",stroke:"#fff",opacity:v.wait>0?.4:1})));
+ if(n.sh>0){const sv=n.v.find(x=>(x.t=="shield"||x.t=="protector")&&x.hp>0);
+  if(sv&&sv.t=="protector"){ring(32,"#fbbf24","none");const h=el("path",{d:"M0-46 40-25V19L0 40-40 19V-25Z",fill:"rgba(251,191,36,.14)",stroke:"#fde68a","stroke-width":3,"stroke-dasharray":"12 5","stroke-linejoin":"round","pointer-events":"none"});h.append(el("animate",{attributeName:"stroke-dashoffset",from:0,to:34,dur:"1.2s",repeatCount:"indefinite"}));g.append(h)}
+  else ring(31,"#4de1ff","none")}
+ n.v.forEach((v,k)=>g.append(el("circle",{cx:-24+k*10,cy:-28,r:4,fill:({laser:"#ff3b3b",gun:"#ffd23f",decrypter:"#4ade80",spread:"#ff6ec7",bomb:"#ff8c00",ovl:"#ffb800",blaster:"#38bdf8",shocker:"#a3e635",kraken:"#14b8a6",protector:"#fbbf24",access:"#c084fc",wraith:"#a855f7",slot:"#e5e7eb"})[v.t]||"#4de1ff",stroke:"#fff",opacity:v.wait>0?.4:1})));
  const dc=n.v.find(v=>v.t=="decrypter"&&v.wait<=0&&v.ch>0),dep=n.v.find(v=>v.wait>0),fin=n.v.find(v=>v.ok>0),tag=(t,c)=>g.append(el("text",{y:50,style:`fill:${c};font-weight:800;stroke:#000;stroke-width:3;paint-order:stroke`},t));
  if(dep){const q=Math.max(0,Math.min(1,1-dep.wait/(dep.ms||V[dep.t][2])));g.append(el("rect",{x:-28,y:36,width:56,height:5,fill:"#222",stroke:"#fff","stroke-width":.5}),el("rect",{x:-28,y:36,width:56*q,height:5,fill:"#ffd23f"}));tag(`Deploying ${Math.round(q*100)}%`,"#ffd23f")}
  else if(dc){const q=Math.min(1,dc.ch/(DEC_TIME/power(battle.lv,"decrypter")));g.append(el("rect",{x:-28,y:36,width:56,height:5,fill:"#222",stroke:"#fff","stroke-width":.5}),el("rect",{x:-28,y:36,width:56*q,height:5,fill:"#c084fc"}));tag(`Decrypting ${Math.round(q*100)}%`,"#c084fc")}
@@ -1341,7 +1388,7 @@ function vfill(){if($("vpanel").hidden)return;const u=vui,have=total(S.units),ma
  const q=queue[0],ms=q?Math.max(0,q.end-Date.now()):0,left=Math.ceil(ms/1000),done=q?Math.max(0,Math.min(1,1-ms/codeMs(q.v))):0;
  u.money.textContent=`💰 Money: $${Math.floor(S.money)} / $${cap()}`;
  u.store.textContent=`🦠 Viruses: ${have+qsize()} / ${max} max`+(queue.length?` (${qsize()} reserved for coding)`:"");
- u.coding.textContent=!count("coder")?"Build a Coder to make viruses.":!act("coder")?"The Coder is upgrading, so coding is paused.":!max?"Build a V-Bank to store viruses.":have+qsize()>=max?"Storage full. Build another V-Bank.":queue.length?`Coding ${queue[0].v}: ${Math.round(done*100)}% · ${left}s left`+(queue.length>1?` (all done in ${Math.max(0,Math.ceil((queue.at(-1).end-Date.now())/1000))}s)`:""):"Tap a virus to code it.";
+ u.coding.textContent=!count("coder")?"Build a Coder to make viruses.":!max?"Build a V-Bank to store viruses.":have+qsize()>=max?"Storage full. Build another V-Bank.":queue.length?`Coding ${queue[0].v}: ${Math.round(done*100)}% · ${left}s left`+(queue.length>1?` (all done in ${Math.max(0,Math.ceil((queue.at(-1).end-Date.now())/1000))}s)`:""):"Tap a virus to code it.";
  u.bar.hidden=!queue.length;u.bar.value=done;
  const sig=queue.map(x=>x.v+x.end).join();
  if(sig!=u.sig){u.sig=sig;u.list.replaceChildren(...runs().map((g,i)=>{const r=document.createElement("div"),t=document.createElement("span");
@@ -1487,7 +1534,7 @@ function aiOptions(){
  for(const t in need){const have=count(t);if(have<T[t][3]&&!locked(t)&&S.money>=T[t][2]&&aiSpot()&&(t!="net"||have<2)&&(t!="upg"||!have))add(have?need[t]:need[t]+20,"Build "+T[t][0]+" ($"+T[t][2]+", have "+have+")",()=>aiBuild(t))}
  {const ci=S.base.b.findIndex(b=>b.t=="core"),c=S.base.b[ci];if(c&&!upping(c)&&blv(c)<2&&!coreNeeds()&&S.money>=CORE_COST)add(180,"Upgrade the Core to 1 star ($"+CORE_COST+")",()=>startUp(ci))}
  if(!problem()){const seenT=new Set();S.base.b.map((b,i)=>({b,i})).filter(x=>x.b.t!="core"&&!upping(x.b)&&blv(x.b)<bmaxOf(x.b)&&upCost(x.b.t,blv(x.b))<=S.money).sort((a,c)=>upCost(a.b.t,blv(a.b))-upCost(c.b.t,blv(c.b))).forEach(({b,i})=>{if(seenT.has(b.t))return;seenT.add(b.t);add(45,"Upgrade "+T[b.t][0]+" to level "+(blv(b)+1)+" ($"+upCost(b.t,blv(b))+")",()=>startUp(i))})}
- if(count("coder")&&act("coder")&&queue.length<4)for(const v of ["laser","shield","gun","bomb","spread","decrypter","blaster","protector","shocker","kraken","ovl"])
+ if(count("coder")&&queue.length<4)for(const v of ["laser","shield","gun","bomb","spread","decrypter","blaster","protector","shocker","kraken","ovl"])
   if((v!="ovl"||stars(S.base)>=1)&&stock+vsize(v)<=vcap()&&vcost(v,lvl(S.units.lv,v))<=S.money)add(((S.units[v]||0)+queue.filter(q=>q.v==v).length)==0?125:stock<10?({laser:110,shield:105,gun:95}[v]||65):50,"Code "+nm(v)+" virus ($"+vcost(v,lvl(S.units.lv,v))+", own "+(S.units[v]||0)+")",()=>code(v));
  if(act("upg"))for(const v of ["laser","shield","gun"]){const l=lvl(S.units.lv,v),c=vUpCost(l);if(l<vmax()&&c<=S.money)add(48,"Upgrade "+nm(v)+" virus to level "+(l+1)+" ($"+c+")",()=>{fixU(S.units).lv[v]=l+1;pay(-c);keep();sync();draw()})}
  if(total(S.units)>=Math.max(1,Math.min(AI.mode=="attack"?3:10,vcap()))){
