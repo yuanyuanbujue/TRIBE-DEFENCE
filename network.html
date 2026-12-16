@@ -1040,7 +1040,7 @@ function step0(dt){
  for(const {to} of bullets())hitN(to,1*power(B.lv,"gun")*res(to));
  for(const {to} of sprays())hitN(to,1*power(B.lv,"spread")*res(to));
  bombs(res);spreadTick(dt);blasters(dt);krakens(dt);shockers(dt);orbsTick(dt,res);
- B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,gs:0,gsMax:0,v:[],was:n.anti,anti:false,hits:0,stun:0});if(n.kr){const k=Object.values(n.kr).reduce((t,x)=>t+x,0);n.kr=null;if(n.slots>0)n.v.push({t:"kraken",wait:0,k:Math.max(1,k)})}}});
+ B.n.forEach((n,i)=>{if(!n.red&&n.hp<=0){Object.assign(n,{red:true,hp:n.max,gs:0,gsMax:0,v:[],was:n.anti,anti:false,hits:0,stun:0});if(n.kr){n.krHold=Object.keys(n.kr).map(Number);const k=Object.values(n.kr).reduce((t,x)=>t+x,0);n.kr=null;if(n.slots>0)n.v.push({t:"kraken",wait:0,k:Math.max(1,k)})}}});
  for(const {from,to} of guns())damage(to,4*F(B.n[from].lv,.3)*(B.n[from].dm||1));
  cannons(dt);decrypt(dt);
  bugTick();hawkTick();
@@ -1139,6 +1139,7 @@ function effects(m,base){
  for(const e of ovlShots())ovlFx(m,base,e);
  for(const e of shots())laserFx(m,base,e);
  for(const e of battle.tents||[])krakenFx(m,base,e.from,e.to);
+ battle.n.forEach((n,i)=>{if(!n.red||!n.krHold)return;for(const f of n.krHold)if(battle.n[f]&&battle.n[f].red&&!(battle.tents||[]).some(e=>e.from===f&&e.to===i))krakenFx(m,base,f,i)}); /* a captured building stays wrapped in its tentacle so you can see it */
  for(const e of battle.zaps||[])boomFx(m,base,e.from,e.to);
  for(const e of battle.flash||[])unlockFx(m,base,e.from,e.to);
  for(const e of battle.shocks||[])boltFx(m,base,e.from,e.to);
