@@ -424,7 +424,7 @@ function accrue(){const now=Date.now();let fresh=false;
 /* upgrades finish by themselves, even while you were away */
 function finishUps(){let ch=false;for(const b of S.base.b)if(b.up&&b.up<=Date.now()){b.lv=blv(b)+1;delete b.up;ch=true;say(b.t=="core"?"⭐ Your Core is now 1 star! Buildings can reach level 20.":`${T[b.t][0]} is now level ${b.lv}.`)}if(ch){keep();draw()}}
 function renderInfo(force){const u=infoUI;if(!u)return;const b=S.base.b[u.i];if(!b){infoUI=null;return}
- const t=b.t,L=blv(b),busy=upping(b),can=L<bmaxOf(b),cost=can?upCost(t,L):0,sig=[u.i,t,L,busy,can&&S.money>=cost,links(u.i,S.base).length,b.tr?b.tr.k+b.tr.l:0].join();
+ const t=b.t,L=blv(b),busy=upping(b),can=L<bmaxOf(b),cost=can?upCost(t,L):0,sig=[u.i,t,L,busy,can&&S.money>=cost,links(u.i,S.base).length,b.tr?b.tr.k+b.tr.l:0,links(u.i,S.base).map(g=>S.base.b[g].t+blv(S.base.b[g])+(upping(S.base.b[g])?"u":"")).join("")].join();
  if(force||sig!=u.sig){u.sig=sig;u.timer=null;
   const box=document.createElement("div"),add=(tag,txt,st)=>{const e=document.createElement(tag);e.textContent=txt;if(st)e.style.cssText=st;box.append(e);return e};
   u.info.className="";
@@ -438,6 +438,8 @@ function renderInfo(force){const u=infoUI;if(!u)return;const b=S.base.b[u.i];if(
   if(b.tr&&b.tr.k=="dmg"&&{ldef:1,cannon:1,sentry:1,hawk:1,bug:1}[t]){const m=dmM(b),sc=v=>String(v).replace(/\d+(\.\d+)?/,n=>{const x=+n*m;return n.indexOf(".")>=0?x.toFixed(1):Math.round(x)});[now,nxt].forEach(a=>a&&a.forEach((r,j)=>{if(/damage|pellet|Attack|Heals/.test(r[0])){a[j]=[r[0]+(a==now?" ✦ (trait)":""),sc(r[1])]}}))}
   now.forEach(([k,v],j)=>row(k,v,nxt?"→ "+nxt[j][1]:null));
   row("Wires",links(u.i,S.base).length+"/"+jt(b)+(b.tr&&b.tr.k=="ports"?" ("+T[t][1]+" + "+b.tr.l+" trait)":""));
+  if(t!="door"&&t!="fw"){let r=0,fl=0,gs=0,gl=0;for(const g of links(u.i,S.base)){const q=S.base.b[g];if(!q||upping(q))continue;if(q.t=="fw"){const x=FWRES[Math.min(29,blv(q)-1)];if(x>r){r=x;fl=blv(q)}}else if(q.t=="guard"){const x=Math.round(GUARD.hp*F(blv(q),.25));if(x>gs){gs=x;gl=blv(q)}}}
+   row("Damage resistance",fwPct(r)+(r?" (Firewall Lv "+fl+")":" (wire it to a Firewall)"));row("Guardian shield",gs?gs+" HP (Guardian Lv "+gl+")":"none (wire it to a Guardian)")}
   if(b.tr){const m=dmM(b),hm=hpM(b),pc=x=>(+x).toFixed(1).replace(/\.0$/,""),col=RCOL[b.tr.l-1];
    const d=add("div","🧬 "+RAR[b.tr.l-1]+" trait: "+(t=="bug"&&b.tr.k=="dmg"?trName(b.tr).replace("damage","healing"):trName(b.tr)),"color:"+col+";margin-top:3px;font-weight:700");
    if(b.tr.k=="hp"){const a=hpAt(t,L),z=Math.round(a*hm);add("div","❤ HP buffed: "+a+" → "+z+" (+"+(z-a)+")"+(can?" · next level "+Math.round(hpAt(t,L+1)*hm):""),"color:"+col)}
