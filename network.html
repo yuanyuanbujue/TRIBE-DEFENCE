@@ -184,7 +184,7 @@ const BSTAT={
  hawk:L=>[["Attack",(6*F(L,.3)).toFixed(1)+" dmg/s"],["Range","4 wires"]],
  mut:L=>[["Roll price","$"+mutCost(L)],["Common",Math.round(mutOdds(L)[0])+"%"],["Rare",Math.round(mutOdds(L)[1])+"%"],["Epic",Math.round(mutOdds(L)[2])+"%"]],
  upg:L=>[["Virus upgrade cost","-"+Math.round(upOff(L)*100)+"%"]]};
-const OFFTXT={fw:"gives no resistance",mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",hawk:"does not attack",gen:"makes no money",mbank:"keeps its money space at its current level",vbank:"stores no viruses",coder:"keeps coding viruses at its current level",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
+const OFFTXT={fw:"gives no resistance",mut:"cannot mutate towers",guard:"gives no shields",detector:"sees nothing",door:"has no password (no resistance at all)",ldef:"does not fire",cannon:"does not fire",sentry:"sends no anti-virus",bug:"does not heal",hawk:"does not attack",gen:"makes no money",mbank:"keeps its money space at its current level",vbank:"keeps storing viruses at its current level",coder:"keeps coding viruses at its current level",upg:"cannot upgrade viruses",net:"stays open so attackers can still enter"};
 const fresh=()=>({b:[{t:"core",c:14},{t:"net",c:12,s:0},{t:"mbank",c:15}],l:[[1,0],[0,2]]});
 const bot={id:"bot",name:"Practice bot",money:0,base:{b:[{t:"core",c:16},{t:"net",c:12},{t:"gen",c:13},{t:"door",c:14},{t:"sentry",c:15},{t:"mbank",c:10},{t:"vbank",c:22},{t:"cannon",c:21}],l:[[1,2],[2,3],[3,4],[4,0],[0,5],[0,6],[4,7]]},comments:[]};
 let S={base:fresh(),money:600,units:{laser:4,shield:2},pend:[0,0,0]},token=null,myId=null,players=[],delta=0,tool="move",sel=null,queue=[],battle=null;
@@ -215,7 +215,7 @@ const count=(t,b=S.base)=>b.b.filter(x=>x.t==t).length;
 let ADJ=null; /* adjacency cache: valid only while one draw() or step() runs */
 const mkAdj=b=>{const a=b.b.map(()=>[]);for(const l of b.l){if(a[l[0]])a[l[0]].push(l[1]);if(a[l[1]])a[l[1]].push(l[0])}return{b,a}};
 const links=(i,b)=>ADJ&&ADJ.b===b&&ADJ.a[i]?ADJ.a[i]:b.l.filter(l=>l.includes(i)).map(l=>l[0]==i?l[1]:l[0]);
-const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"?Math.round(5000*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"&&!upping(b)?5+5*blv(b):0),0);
+const cap=()=>1000+S.base.b.reduce((t,b)=>t+(b.t=="mbank"?Math.round(5000*F(blv(b),.5)):0),0), vcap=()=>S.base.b.reduce((t,b)=>t+(b.t=="vbank"?5+5*blv(b):0),0);
 const pay=n=>{S.money+=n;delta+=n;saveDelta()};
 function connected(b){const seen=new Set([0]),q=[0];while(q.length)for(const j of links(q.pop(),b))if(!seen.has(j)){seen.add(j);q.push(j)}return seen.size==b.b.length}
 
