@@ -492,7 +492,7 @@
             <option value="fischer">♟️ Bot — Bobby Fischer (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
             <option value="checker">⚔️ Bot — Checker</option>
-            <option value="mimi">🪞 Bot — Mimi</option>
+            <option value="mimic">🪞 Bot — Mimic</option>
             <option value="drawer">🤝 Bot — Drawer</option>
           </select>
           <button type="button" class="fighter-chip" id="p1chip" title="Choose who controls Player 1"></button>
@@ -512,7 +512,7 @@
             <option value="fischer">♟️ Bot — Bobby Fischer (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
             <option value="checker">⚔️ Bot — Checker</option>
-            <option value="mimi">🪞 Bot — Mimi</option>
+            <option value="mimic">🪞 Bot — Mimic</option>
             <option value="drawer">🤝 Bot — Drawer</option>
           </select>
           <button type="button" class="fighter-chip" id="p2chip" title="Choose who controls Player 2"></button>
@@ -2812,40 +2812,64 @@ function simulateMoveOn(b, from, move){
   board=saved;
   return nb;
 }
-// ---- Personality bots: Checker, Mimi, Drawer ----
+// ---- Personality bots: Checker, Mimic, Drawer ----
 function quirkInfo(player, mv){
   const opp=other(player), nb=simulateMoveOn(board, mv.from, mv.move);
   const moved=nb[mv.move.r][mv.move.c];
   const gain=mv.move.capture && board[mv.move.r][mv.move.c] ? pieceValue(board[mv.move.r][mv.move.c]) : 0;
-  const replies=allMovesOn(nb, opp);
-  let risk=0;   // most valuable piece the opponent could take next
-  replies.forEach(o=>{ if(o.move.capture){ const t=nb[o.move.r][o.move.c]; if(t&&t.player===player) risk=Math.max(risk, t.isLeader?100:pieceValue(t)); } });
+  // net material after the opponent's best run of captures and our recaptures
+  const net=-quirkTrade(nb, opp, -1e9, 1e9, 4) - quirkMaterial(board, player);
   const check=inCheck(nb,opp), stuck=!hasAnyMovesOn(nb,opp);
-  return {nb, moved, gain, risk, check, stuck};
+  return {nb, moved, gain, net, check, stuck};
 }
+function quirkMaterial(b, side){
+  let t=0;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ const p=b[r][c]; if(p) t+=(p.player===side?1:-1)*(p.isLeader?200:pieceValue(p)); }
+  return t;
+}
+function quirkTrade(b, side, alpha, beta, depth){
+  const stand=quirkMaterial(b, side);
+  if(depth===0 || stand>=beta || !findLeader(b,side)) return stand;
+  if(stand>alpha) alpha=stand;
+  const val=m=>{ const t=b[m.move.r][m.move.c]; return t ? (t.isLeader?200:pieceValue(t)) : 1; };
+  const caps=allMovesOn(b, side).filter(m=>m.move.capture).sort((x,y)=>val(y)-val(x));
+  for(const m of caps){
+    const v=-quirkTrade(simulateMoveOn(b,m.from,m.move), other(side), -beta, -alpha, depth-1);
+    if(v>=beta) return v;
+    if(v>alpha) alpha=v;
+  }
+  return alpha;
+}
+function quirkAllowsMate(nb, player){
+  return allMovesOn(nb, other(player)).some(o=>{
+    const b2=simulateMoveOn(nb,o.from,o.move);
+    return inCheck(b2,player) && !hasAnyMovesOn(b2,player);
+  });
+}
+// highest score that doesn't walk into mate in one
 function quirkBest(list, score){
-  let best=null, top=-Infinity;
-  list.forEach(x=>{ const v=score(x)+Math.random()*0.3; if(v>top){ top=v; best=x; } });
-  return best;
+  const ranked=list.map(x=>({x, v:score(x)+Math.random()*0.3})).sort((a,b)=>b.v-a.v);
+  const safe=ranked.find(o=>o.v>=9000 || (o.x.i.check&&o.x.i.stuck) || !quirkAllowsMate(o.x.i.nb, o.x.mv.move.player||o.x.i.moved.player));
+  return (safe||ranked[0]).x;
 }
 function checkerMove(player, moves){
   const all=moves.map(mv=>({mv, i:quirkInfo(player,mv)}));
-  const checks=all.filter(x=>x.i.check);
-  // any check beats any quiet move; among checks take mate, then the safest
-  return quirkBest(checks.length?checks:all, x=>x.i.gain - x.i.risk*0.85 + (x.i.check&&x.i.stuck?1000:0)).mv;
+  // a check is worth up to about a pawn; a check that throws away more is skipped
+  return quirkBest(all, x=>x.i.net + (x.i.check ? (x.i.stuck?1000:1.5) : 0)).mv;
 }
 function drawerMove(player, moves){
   const opp=other(player);
   const mine=(window.frames||[]).map(f=>f.snap.lastTurn).filter(t=>t&&t.player===player&&t.from);
   const prev=mine[mine.length-1];
   return quirkBest(moves.map(mv=>({mv, i:quirkInfo(player,mv)})), x=>{
-    const {nb,gain,risk,check,stuck,moved}=x.i, m=x.mv.move;
+    const {nb,net,check,stuck,moved}=x.i, m=x.mv.move;
     if(stuck) return (!check && window.factions[opp]==='chess') ? 10000 : -10000;   // stalemate draws; mate or no-moves wins
     const sb=board, sp=currentPlayer;
     let seen=0;
     try{ board=nb; currentPlayer=opp; seen=(window.repCounts||{})[posKey()]||0; } finally { board=sb; currentPlayer=sp; }
     if(seen>=2) return 9000;   // third repetition
-    let v=seen*50 + gain*0.6 - risk*1.2 - (check?0.5:0);
+    // material comes first; repeating is only worth a small sacrifice. Trades and safe checks steer to a draw.
+    let v=net*3 + seen*5 + (m.capture&&net>=0?1.5:0) + (check&&net>=0?1:0);
     if(prev && x.mv.from && !m.capture){
       const last=prev.path[prev.path.length-1];
       if(x.mv.from.r===last.r && x.mv.from.c===last.c && m.r===prev.from.r && m.c===prev.from.c) v+=4;   // step back
@@ -2854,8 +2878,10 @@ function drawerMove(player, moves){
     return v;
   }).mv;
 }
-function mimiMove(player, moves){
+function mimicMove(player, moves){
   const opp=other(player);
+  const all=moves.map(mv=>({mv, i:quirkInfo(player,mv)}));
+  const top=Math.max(...all.map(x=>x.i.net));
   const history=(window.frames||[]).map(f=>({t:f.snap.lastTurn, b:f.snap.board})).filter(h=>h.t&&h.t.player===opp);
   const last=history.length ? history[history.length-1].t : null;
   if(last && last.path.length){
@@ -2864,7 +2890,9 @@ function mimiMove(player, moves){
     for(const flip of [c=>c, c=>COLS-1-c]){
       const hit=moves.find(x=> x.move.r===ROWS-1-to.r && x.move.c===flip(to.c) &&
         (last.from ? (x.from && x.from.r===ROWS-1-last.from.r && x.from.c===flip(last.from.c)) : !!x.move.drop));
-      if(hit) return hit;
+      const x=hit && all.find(a=>a.mv===hit);
+      // copy unless it loses material compared with the best move, or allows mate
+      if(x && x.i.net>=top-1 && !quirkAllowsMate(x.i.nb,player)) return hit;
     }
   }
   // can't copy: imitate the habits seen so far (favourite pieces, captures, checks, how far forward)
@@ -2880,10 +2908,10 @@ function mimiMove(player, moves){
   n=n||1;
   const home=player===1?ROWS-1:0;
   const oppL=findLeader(board,opp), myHome=oppL ? (oppL.r<ROWS/2 ? ROWS-1 : 0) : home;
-  return quirkBest(moves.map(mv=>({mv, i:quirkInfo(player,mv)})), x=>{
-    const {gain,risk,check,stuck,moved}=x.i;
+  return quirkBest(all, x=>{
+    const {net,check,stuck,moved}=x.i;
     const adv=x.mv.from ? Math.sign(Math.abs(x.mv.move.r-myHome)-Math.abs(x.mv.from.r-myHome)) : 0;
-    return gain*(0.5+caps/n*2) - risk*0.85 + (check?0.5+checks/n*4:0) + (check&&stuck?1000:0)
+    return net*2 + (x.mv.move.capture?caps/n*2:0) + (check?0.5+checks/n*4:0) + (check&&stuck?1000:0)
       + ((moved&&used[moved.type])||0)/n*3 + adv*(fwd/n);
   }).mv;
 }
@@ -2892,7 +2920,7 @@ function botChooseMove(player, difficulty){
   if(moves.length===0) return null;
   const opp = player===1?2:1;
   if(difficulty==='checker') return checkerMove(player, moves);
-  if(difficulty==='mimi') return mimiMove(player, moves);
+  if(difficulty==='mimic') return mimicMove(player, moves);
   if(difficulty==='drawer') return drawerMove(player, moves);
   if(difficulty==='impossible' || difficulty==='oracle' || difficulty==='gotham' || difficulty==='magnus' || difficulty==='fischer' || difficulty==='stockfish') return impossibleMove(player);
 
@@ -4605,7 +4633,7 @@ document.querySelectorAll('#viewRow button').forEach(b=>b.classList.toggle('on',
 // ================= FIGHTER SELECT (full-screen menu: Player / Classic bots / Special bots) =================
 const FIGHTERS={
   checker: {emoji:'⚔️', name:'Checker', desc:'Gives check whenever it can, even if it costs a piece.', power:2},
-  mimi:    {emoji:'🪞', name:'Mimi', desc:'Mirrors your last move. When it can’t, it plays in your style.', power:2},
+  mimic:    {emoji:'🪞', name:'Mimic', desc:'Mirrors your last move. When it can’t, it plays in your style.', power:2},
   drawer:  {emoji:'🤝', name:'Drawer', desc:'Plays for stalemate and repetition. Never checkmates on purpose.', power:2},
   human:     {emoji:'👤', name:'Human',          desc:'You (or a friend) move the pieces.', power:0},
   easy:      {emoji:'🤖', name:'Easy',           desc:'Grabs free pieces, but blunders a lot.', power:1},
@@ -4622,7 +4650,7 @@ const FIGHTERS={
 const BOT_ELO={easy:400,medium:900,hard:1400,impossible:1800,oracle:2000,gotham:2100,magnus:2550,fischer:2650,stockfish:2800};
 function fElo(id){ const f=FIGHTERS[id]; if(!BOT_ELO[id]) return ''; return ' (~'+BOT_ELO[f.chessOnly && !fChessOk() ? 'gotham' : id]+' Elo)'; }
 const FIGHTER_GROUPS=[
-  {title:'🎭 PERSONALITY', ids:['checker','mimi','drawer']},
+  {title:'🎭 PERSONALITY', ids:['checker','mimic','drawer']},
   {title:'👤 PLAYER', ids:['human']},
   {title:'🎓 CLASSIC · EASY → ORACLE, PLUS STOCKFISH', ids:['easy','medium','hard','impossible','oracle','stockfish']},
   {title:'⭐ SPECIAL', ids:['gotham','magnus','fischer'], special:true}
