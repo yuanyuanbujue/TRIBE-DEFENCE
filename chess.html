@@ -489,7 +489,11 @@
             <option value="oracle">🔮 Bot — Oracle (calculates the future)</option>
             <option value="gotham">♟️ Bot — GothamChess (faster &amp; stronger than Oracle)</option>
             <option value="magnus">♟️ Bot — Magnus Carlsen (real engine · Chess vs Chess)</option>
+            <option value="fischer">♟️ Bot — Bobby Fischer (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
+            <option value="checker">⚔️ Bot — Checker</option>
+            <option value="mimi">🪞 Bot — Mimi</option>
+            <option value="drawer">🤝 Bot — Drawer</option>
           </select>
           <button type="button" class="fighter-chip" id="p1chip" title="Choose who controls Player 1"></button>
         </div>
@@ -505,7 +509,11 @@
             <option value="oracle">🔮 Bot — Oracle (calculates the future)</option>
             <option value="gotham">♟️ Bot — GothamChess (faster &amp; stronger than Oracle)</option>
             <option value="magnus">♟️ Bot — Magnus Carlsen (real engine · Chess vs Chess)</option>
+            <option value="fischer">♟️ Bot — Bobby Fischer (real engine · Chess vs Chess)</option>
             <option value="stockfish">🐟 Bot — Stockfish (real engine · Chess vs Chess)</option>
+            <option value="checker">⚔️ Bot — Checker</option>
+            <option value="mimi">🪞 Bot — Mimi</option>
+            <option value="drawer">🤝 Bot — Drawer</option>
           </select>
           <button type="button" class="fighter-chip" id="p2chip" title="Choose who controls Player 2"></button>
         </div>
@@ -2804,11 +2812,89 @@ function simulateMoveOn(b, from, move){
   board=saved;
   return nb;
 }
+// ---- Personality bots: Checker, Mimi, Drawer ----
+function quirkInfo(player, mv){
+  const opp=other(player), nb=simulateMoveOn(board, mv.from, mv.move);
+  const moved=nb[mv.move.r][mv.move.c];
+  const gain=mv.move.capture && board[mv.move.r][mv.move.c] ? pieceValue(board[mv.move.r][mv.move.c]) : 0;
+  const replies=allMovesOn(nb, opp);
+  let risk=0;   // most valuable piece the opponent could take next
+  replies.forEach(o=>{ if(o.move.capture){ const t=nb[o.move.r][o.move.c]; if(t&&t.player===player) risk=Math.max(risk, t.isLeader?100:pieceValue(t)); } });
+  const check=inCheck(nb,opp), stuck=!hasAnyMovesOn(nb,opp);
+  return {nb, moved, gain, risk, check, stuck};
+}
+function quirkBest(list, score){
+  let best=null, top=-Infinity;
+  list.forEach(x=>{ const v=score(x)+Math.random()*0.3; if(v>top){ top=v; best=x; } });
+  return best;
+}
+function checkerMove(player, moves){
+  const all=moves.map(mv=>({mv, i:quirkInfo(player,mv)}));
+  const checks=all.filter(x=>x.i.check);
+  // any check beats any quiet move; among checks take mate, then the safest
+  return quirkBest(checks.length?checks:all, x=>x.i.gain - x.i.risk*0.85 + (x.i.check&&x.i.stuck?1000:0)).mv;
+}
+function drawerMove(player, moves){
+  const opp=other(player);
+  const mine=(window.frames||[]).map(f=>f.snap.lastTurn).filter(t=>t&&t.player===player&&t.from);
+  const prev=mine[mine.length-1];
+  return quirkBest(moves.map(mv=>({mv, i:quirkInfo(player,mv)})), x=>{
+    const {nb,gain,risk,check,stuck,moved}=x.i, m=x.mv.move;
+    if(stuck) return (!check && window.factions[opp]==='chess') ? 10000 : -10000;   // stalemate draws; mate or no-moves wins
+    const sb=board, sp=currentPlayer;
+    let seen=0;
+    try{ board=nb; currentPlayer=opp; seen=(window.repCounts||{})[posKey()]||0; } finally { board=sb; currentPlayer=sp; }
+    if(seen>=2) return 9000;   // third repetition
+    let v=seen*50 + gain*0.6 - risk*1.2 - (check?0.5:0);
+    if(prev && x.mv.from && !m.capture){
+      const last=prev.path[prev.path.length-1];
+      if(x.mv.from.r===last.r && x.mv.from.c===last.c && m.r===prev.from.r && m.c===prev.from.c) v+=4;   // step back
+    }
+    if(moved && moved.type==='P') v-=1.5;   // pawn moves can't be undone
+    return v;
+  }).mv;
+}
+function mimiMove(player, moves){
+  const opp=other(player);
+  const history=(window.frames||[]).map(f=>({t:f.snap.lastTurn, b:f.snap.board})).filter(h=>h.t&&h.t.player===opp);
+  const last=history.length ? history[history.length-1].t : null;
+  if(last && last.path.length){
+    const to=last.path[0];
+    // mirror across the middle first, then rotated 180 degrees
+    for(const flip of [c=>c, c=>COLS-1-c]){
+      const hit=moves.find(x=> x.move.r===ROWS-1-to.r && x.move.c===flip(to.c) &&
+        (last.from ? (x.from && x.from.r===ROWS-1-last.from.r && x.from.c===flip(last.from.c)) : !!x.move.drop));
+      if(hit) return hit;
+    }
+  }
+  // can't copy: imitate the habits seen so far (favourite pieces, captures, checks, how far forward)
+  const used={}; let caps=0, checks=0, fwd=0, n=0;
+  history.forEach(h=>{
+    const to=h.t.path[h.t.path.length-1], p=to&&h.b[to.r][to.c];
+    if(!p) return;
+    n++; used[p.type]=(used[p.type]||0)+1;
+    if(h.t.caps && h.t.caps.length) caps++;
+    if(inCheck(h.b,player)) checks++;
+    if(h.t.from) fwd+=Math.sign(Math.abs(h.t.from.r-(opp===1?0:ROWS-1)) < Math.abs(to.r-(opp===1?0:ROWS-1)) ? 1 : -1);
+  });
+  n=n||1;
+  const home=player===1?ROWS-1:0;
+  const oppL=findLeader(board,opp), myHome=oppL ? (oppL.r<ROWS/2 ? ROWS-1 : 0) : home;
+  return quirkBest(moves.map(mv=>({mv, i:quirkInfo(player,mv)})), x=>{
+    const {gain,risk,check,stuck,moved}=x.i;
+    const adv=x.mv.from ? Math.sign(Math.abs(x.mv.move.r-myHome)-Math.abs(x.mv.from.r-myHome)) : 0;
+    return gain*(0.5+caps/n*2) - risk*0.85 + (check?0.5+checks/n*4:0) + (check&&stuck?1000:0)
+      + ((moved&&used[moved.type])||0)/n*3 + adv*(fwd/n);
+  }).mv;
+}
 function botChooseMove(player, difficulty){
   const moves = allMovesOn(board, player, true);
   if(moves.length===0) return null;
   const opp = player===1?2:1;
-  if(difficulty==='impossible' || difficulty==='oracle' || difficulty==='gotham' || difficulty==='magnus' || difficulty==='stockfish') return impossibleMove(player);
+  if(difficulty==='checker') return checkerMove(player, moves);
+  if(difficulty==='mimi') return mimiMove(player, moves);
+  if(difficulty==='drawer') return drawerMove(player, moves);
+  if(difficulty==='impossible' || difficulty==='oracle' || difficulty==='gotham' || difficulty==='magnus' || difficulty==='fischer' || difficulty==='stockfish') return impossibleMove(player);
 
   if(difficulty==='easy'){
     // Easy still prefers free captures over pure randomness, but stays shallow and noisy.
@@ -3397,7 +3483,8 @@ function gothamMoveAsync(player,done){ oracleMoveAsync(player,done,{ms:AI_GOTHAM
 // Both only play Chess vs Chess (no abilities). In any other matchup they fall back to the built-in GothamChess engine.
 //  - Stockfish : full strength (Skill Level 20), ~2.5s per move
 //  - Magnus    : Skill Level 18, ~1.3s per move (a hair softer, so he can be out-calculated now and then)
-const SF_CFG={ stockfish:{skill:20,ms:2500,name:'Stockfish',emoji:'🐟'}, magnus:{skill:18,ms:1300,name:'Magnus Carlsen',emoji:'♟️'} };
+const SF_CFG={ stockfish:{skill:20,ms:2500,name:'Stockfish',emoji:'🐟'}, magnus:{skill:18,ms:1300,name:'Magnus Carlsen',emoji:'♟️',contempt:40}, fischer:{skill:19,ms:1800,name:'Bobby Fischer',emoji:'♟️',contempt:30} };
+const FISCHER_LINES=['Fischer is seizing the initiative…','Fischer is calculating it concretely…','Fischer is keeping the pressure on…','Fischer is activating every piece…','Fischer is converting with precision…'];
 const MAGNUS_LINES=['Magnus is probing the position…','Magnus quietly improves his worst piece…','Magnus is squeezing for a tiny edge…','Magnus is in no hurry…','Magnus is sensing the endgame…'];
 function botDisplayName(c){ return SF_CFG[c] ? SF_CFG[c].name : (c==='oracle'?'The Oracle':(c==='gotham'?'GothamChess':'Bot')); }
 let sfW=null, sfReady=null, sfBusy=null, sfChainP=Promise.resolve(), sfJob=0;
@@ -3429,6 +3516,7 @@ function sfBestMove(fen,cfg){
     return new Promise(resolve=>{
       const id=++sfJob; sfBusy={resolve,id};
       sfW.postMessage('setoption name Skill Level value '+cfg.skill);
+      sfW.postMessage('setoption name Contempt value '+(cfg.contempt!==undefined?cfg.contempt:20));
       sfW.postMessage('position fen '+fen);
       sfW.postMessage('go movetime '+cfg.ms);
       setTimeout(()=>{ if(sfBusy && sfBusy.id===id){ sfBusy=null; resolve(null); } }, cfg.ms+12000);
@@ -3475,12 +3563,63 @@ function uciToMove(player,uci){
   const x = promo ? (roots.find(y=>y.move.promoteTo===promo) || roots[0]) : (roots.find(y=>!y.move.promoteTo) || roots[0]);
   return {from:x.from, move:x.move};
 }
+// ---- Magnus Carlsen's personality: universal and flexible. Rotates his openings (1.e4 / d4 / c4 / Nf3 as White; Sicilian, e5,
+// Queen's Gambit Declined or ...Nf6 setups as Black), keeps equal positions alive ("the squeeze") and grinds patiently in endgames. ----
+function magnusBook(player){
+  const B=board, roots=aiRootMoves(player);
+  const isP=(r,c,pl)=>{ const q=B[r]&&B[r][c]; return !!(q && q.type==='P' && q.player===pl); };
+  const find=(fr,fc,tr,tc)=>roots.find(x=>x.from && x.from.r===fr && x.from.c===fc && x.move.r===tr && x.move.c===tc && !x.move.drop);
+  const pickOne=a=>{ a=a.filter(Boolean); return a.length?a[Math.floor(Math.random()*a.length)]:null; };
+  const seq=window.mvSeq||0;
+  if(player===1){
+    if(seq===0) return pickOne([find(6,4,4,4), find(6,3,4,3), find(6,2,4,2), find(7,6,5,5)]);
+  } else {
+    if(seq===1){
+      if(isP(4,4,1)) return pickOne([find(1,2,3,2), find(1,4,3,4)]);                     // vs 1.e4: Sicilian or 1...e5 (Berlin territory)
+      if(isP(4,3,1)) return find(1,3,3,3);                                               // vs 1.d4: ...d5
+      const n=B[5][5]; if(isP(4,2,1) || (n && n.type==='N' && n.player===1)) return find(0,6,2,5);   // vs 1.c4 / 1.Nf3: ...Nf6
+    }
+    if(seq===3 && isP(4,3,1) && isP(4,2,1) && isP(3,3,2)) return find(1,4,2,4);          // Queen's Gambit Declined (...e6)
+  }
+  return null;
+}
+// ---- Bobby Fischer: 1.e4 as White (Ruy Lopez Exchange, Sozin vs the Sicilian); Najdorf and King's Indian as Black.
+// After the book, the engine calculates concretely and takes extra time to convert endgames. ----
+const FISCHER_BOOK=(()=>{
+  const book={};
+  ['e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 f1c4',
+   'e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 d7d6 f1c4',
+   'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6',
+   'd2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8'].forEach(line=>{
+    const b=['rnbqkbnr','pppppppp','........','........','........','........','PPPPPPPP','RNBQKBNR'].map(r=>r.split(''));
+    line.split(' ').forEach((u,i)=>{
+      const key=b.map(r=>r.join('').replace(/\.+/g,d=>d.length)).join('/')+(i%2?' b':' w');
+      if(!book[key]) book[key]=u;
+      const fc='abcdefgh'.indexOf(u[0]), fr=8-u[1], tc='abcdefgh'.indexOf(u[2]), tr=8-u[3];
+      b[tr][tc]=b[fr][fc]; b[fr][fc]='.';
+    });
+  });
+  return book;
+})();
 function sfMoveAsync(player,ctrl,done){
   const fb=()=>gothamMoveAsync(player,done);
   if(!sfEligible()){ fb(); return; }
   const fen=boardToFen(player); if(!fen){ fb(); return; }
   const b0=board;
-  sfBestMove(fen,SF_CFG[ctrl]).then(uci=>{
+  let cfg=SF_CFG[ctrl];
+  if(ctrl==='fischer'){
+    const bk=uciToMove(player, FISCHER_BOOK[fen.split(' ').slice(0,2).join(' ')]);
+    if(bk){ setTimeout(()=>{ if(!gameOver && board===b0 && currentPlayer===player) done(bk); },450); return; }
+    let n=0; for(let r=0;r<8;r++)for(let c=0;c<8;c++) if(board[r][c]) n++;
+    if(n<=14) cfg=Object.assign({},cfg,{ms:Math.round(cfg.ms*1.6)});
+  }
+  if(ctrl==='magnus'){
+    const bk=magnusBook(player);
+    if(bk){ setTimeout(()=>{ if(!gameOver && board===b0 && currentPlayer===player) done(bk); },450); return; }
+    let n=0; for(let r=0;r<8;r++)for(let c=0;c<8;c++) if(board[r][c]) n++;
+    if(n<=14) cfg=Object.assign({},cfg,{ms:Math.round(cfg.ms*1.6)});   // endgame mastery: he takes his time and squeezes
+  }
+  sfBestMove(fen,cfg).then(uci=>{
     if(gameOver || board!==b0 || currentPlayer!==player) return;
     const mv=uciToMove(player,uci);
     if(mv) done(mv); else fb();
@@ -3974,7 +4113,7 @@ function botContinueChain(player, difficulty, r, c){
     let mv;
     if(difficulty==='easy'){
       mv = further[Math.floor(Math.random()*further.length)];
-    } else if(difficulty==='impossible' || difficulty==='oracle' || difficulty==='gotham' || difficulty==='magnus' || difficulty==='stockfish'){
+    } else if(difficulty==='impossible' || difficulty==='oracle' || difficulty==='gotham' || difficulty==='magnus' || difficulty==='fischer' || difficulty==='stockfish'){
       mv = impossibleChainPick(player, r, c, further, difficulty!=='impossible');
       if(!mv){ hideStopChainBtn(); render(); endTurn(player===1?2:1); return; }
     } else {
@@ -4005,7 +4144,7 @@ function maybeBotMove(){
   }
   if(ctrl!=='oracle' && ctrl!=='gotham' && ctrl!=='impossible' && !SF_CFG[ctrl]){ try{ kickRefine(); }catch(e){} }   // strong bots get the full CPU first
   render();
-  document.getElementById('status').textContent = ctrl==='oracle' ? '🔮 Oracle is calculating every possibility and checking the future…' : (ctrl==='gotham' ? '♟️ GothamChess is thinking…' : (ctrl==='magnus' ? '♟️ '+MAGNUS_LINES[Math.floor(Math.random()*MAGNUS_LINES.length)] : (ctrl==='stockfish' ? '🐟 Stockfish is calculating…' : '🤖 Bot is thinking…')));
+  document.getElementById('status').textContent = ctrl==='oracle' ? '🔮 Oracle is calculating every possibility and checking the future…' : (ctrl==='gotham' ? '♟️ GothamChess is thinking…' : (ctrl==='magnus' ? '♟️ '+MAGNUS_LINES[Math.floor(Math.random()*MAGNUS_LINES.length)] : (ctrl==='fischer' ? '♟️ '+FISCHER_LINES[Math.floor(Math.random()*FISCHER_LINES.length)] : (ctrl==='stockfish' ? '🐟 Stockfish is calculating…' : '🤖 Bot is thinking…'))));
   const runBot=()=>{
     if(gameOver) return;
     const player = currentPlayer, b0 = board;
@@ -4465,6 +4604,9 @@ document.querySelectorAll('#viewRow button').forEach(b=>b.classList.toggle('on',
 
 // ================= FIGHTER SELECT (full-screen menu: Player / Classic bots / Special bots) =================
 const FIGHTERS={
+  checker: {emoji:'⚔️', name:'Checker', desc:'Gives check whenever it can, even if it costs a piece.', power:2},
+  mimi:    {emoji:'🪞', name:'Mimi', desc:'Mirrors your last move. When it can’t, it plays in your style.', power:2},
+  drawer:  {emoji:'🤝', name:'Drawer', desc:'Plays for stalemate and repetition. Never checkmates on purpose.', power:2},
   human:     {emoji:'👤', name:'Human',          desc:'You (or a friend) move the pieces.', power:0},
   easy:      {emoji:'🤖', name:'Easy',           desc:'Grabs free pieces, but blunders a lot.', power:1},
   medium:    {emoji:'🤖', name:'Medium',         desc:'Grabs pieces unless they can be recaptured.', power:2},
@@ -4473,19 +4615,24 @@ const FIGHTERS={
   oracle:    {emoji:'🔮', name:'Oracle',         desc:'Calculates the future. It may even offer a draw.', power:5},
   stockfish: {emoji:'🐟', name:'Stockfish',      desc:'Real engine at full strength.', power:5, chessOnly:true},
   gotham:    {emoji:'♟️', name:'GothamChess',    desc:'Faster and stronger than the Oracle. Aggressive: seizes the initiative, hunts your king, loves checks and sacrifices.', power:5, special:true},
-  magnus:    {emoji:'👑', name:'Magnus Carlsen', desc:'Real engine, a hair softer than Stockfish.', power:5, special:true, chessOnly:true}
+  magnus:    {emoji:'👑', name:'Magnus Carlsen', desc:'Universal and flexible. Rotates his openings, squeezes equal positions and grinds endgames. A hair softer than Stockfish.', power:5, special:true, chessOnly:true},
+  fischer:   {emoji:'🇺🇸', name:'Bobby Fischer', desc:'Complete and relentless. 1.e4, Najdorf and King’s Indian, concrete attacks and precise endgames.', power:5, special:true, chessOnly:true}
 };
+// Rough estimates from each bot's search strength, not measured ratings.
+const BOT_ELO={easy:400,medium:900,hard:1400,impossible:1800,oracle:2000,gotham:2100,magnus:2550,fischer:2650,stockfish:2800};
+function fElo(id){ const f=FIGHTERS[id]; if(!BOT_ELO[id]) return ''; return ' (~'+BOT_ELO[f.chessOnly && !fChessOk() ? 'gotham' : id]+' Elo)'; }
 const FIGHTER_GROUPS=[
+  {title:'🎭 PERSONALITY', ids:['checker','mimi','drawer']},
   {title:'👤 PLAYER', ids:['human']},
   {title:'🎓 CLASSIC · EASY → ORACLE, PLUS STOCKFISH', ids:['easy','medium','hard','impossible','oracle','stockfish']},
-  {title:'⭐ SPECIAL', ids:['gotham','magnus'], special:true}
+  {title:'⭐ SPECIAL', ids:['gotham','magnus','fischer'], special:true}
 ];
 const FIGHTER_KEY='tca_fighters';
 const fSel={1:'human',2:'human'};
 let fTab=1;
 function fEsc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fChessOk(){ return picks[1]==='chess' && picks[2]==='chess'; }
-function fLabel(id){ const f=FIGHTERS[id]||FIGHTERS.human; return f.emoji+' '+f.name; }
+function fLabel(id){ const f=FIGHTERS[id]||FIGHTERS.human; return f.emoji+' '+f.name+fElo(FIGHTERS[id]?id:'human'); }
 function fPName(p){ const el=document.getElementById('p'+p+'nameInput'); return (el&&el.value.trim())||('Player '+p); }
 function fRefreshChips(){
   [1,2].forEach(p=>{ const c=document.getElementById('p'+p+'chip'); if(c) c.textContent=fLabel(fSel[p])+'  ▾'; });
@@ -4493,7 +4640,7 @@ function fRefreshChips(){
   if(s){
     const bad=!fChessOk() && [1,2].some(p=>FIGHTERS[fSel[p]].chessOnly);
     s.innerHTML=fEsc(fLabel(fSel[1]))+' &nbsp;<b>VS</b>&nbsp; '+fEsc(fLabel(fSel[2]))
-      +(bad?'<span class="warn">⚠️ Stockfish and Magnus only play Chess vs Chess. In this matchup they play as GothamChess.</span>':'');
+      +(bad?'<span class="warn">⚠️ Stockfish, Magnus and Fischer only play Chess vs Chess. In this matchup they play as GothamChess.</span>':'');
   }
 }
 function fApply(){
@@ -4518,7 +4665,7 @@ function fRender(){
         let pips=''; if(f.power){ pips='<span class="fm-pips">'; for(let i=1;i<=5;i++) pips+='<i'+(i<=f.power?' class="f"':'')+'></i>'; pips+='</span>'; }
         const note=f.chessOnly ? '<small class="'+(ok?'':'fm-warn')+'">'+(ok?'Chess vs Chess only':'⚠️ Chess vs Chess only. Plays as GothamChess in this matchup.')+'</small>' : '';
         h+='<button type="button" class="fm-card'+(f.special?' special':'')+(fSel[p]===id?' on-'+p:'')+'" data-p="'+p+'" data-id="'+id+'">'
-          +'<span class="em">'+f.emoji+'</span><span><b>'+fEsc(f.name)+'</b><small>'+fEsc(f.desc)+'</small>'+pips+note+'</span></button>';
+          +'<span class="em">'+f.emoji+'</span><span><b>'+fEsc(f.name+fElo(id))+'</b><small>'+fEsc(f.desc)+'</small>'+pips+note+'</span></button>';
       });
       h+='</div>';
     });
