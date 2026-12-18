@@ -76,7 +76,7 @@ input,textarea{font-size:16px}
 #loading{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:#030806ee;color:var(--hi);font:800 1.2rem ui-monospace,Menlo,Consolas,monospace}#loading[hidden]{display:none}
 #vpanel{padding:0 10px 10px;max-height:60vh;overflow:auto;max-width:980px;width:100%;box-sizing:border-box;margin:auto}#vpanel[hidden]{display:none}
 #infoModal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#infoModal .ibox{position:relative;background:var(--panel);color:var(--ink);border:2px solid var(--hi);border-radius:12px;width:min(480px,100%);box-sizing:border-box;box-shadow:0 10px 40px #000}#infoModal .ibody{max-height:min(78vh,calc(100vh - 60px));overflow:auto;padding:14px 46px 14px 14px;text-align:left;font-size:14px;line-height:1.4}#infoModal .ibody p{margin:0}#infoModal .ix{position:absolute;top:6px;right:6px;width:36px;height:36px;min-height:0;padding:0;font-size:18px;font-weight:800;line-height:1;border-radius:8px}#vpanel .vhead{position:sticky;top:0;z-index:2;background:var(--panel);padding:6px 0 4px;border-bottom:1px solid var(--line)}#vpanel .vhead p{margin:2px 0}#vpanel .vgh{grid-column:1/-1;margin:8px 0 0;font-size:12px;font-weight:800;opacity:.75;letter-spacing:.08em;text-transform:uppercase}#vpanel .vx{display:flex;gap:6px}#vpanel .vx button{flex:1}#vpanel details{width:100%}#vpanel summary{cursor:pointer;font-size:12px;opacity:.8;padding:4px 2px}#vpanel details>*{margin-top:4px}#vpanel progress{width:100%;height:14px;accent-color:var(--hi)}#vpanel progress[hidden]{display:none}
-#vpanel p{margin:4px 0;font-weight:700}#vpanel .card.vlock,#vpanel .card.vlock:hover:not(:disabled){background:#000;color:#8a8f8c;border-color:#2b2b2b;box-shadow:none;opacity:1}#vpanel .card.vlock .price{color:#c9a227}#vpanel .vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:6px}
+#vpanel p{margin:4px 0;font-weight:700}#vpanel .vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:6px}
 @media(max-width:420px){#bbar{gap:4px;padding-left:4px;padding-right:4px}#bbar>button{padding:8px 6px;font-size:13px}}
 #bSave{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 140px);z-index:9;font-size:13px;background:var(--panel)}body.bat #bSave{display:none}
 #qmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#000a;padding:12px}#qmodal .box{width:min(440px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:14px;box-shadow:0 0 24px #3ddc8466}#qmodal h2{margin:0 0 6px;font:800 1.3rem ui-monospace,Menlo,Consolas,monospace;color:var(--hi)}#qmodal p{margin:4px 0;font-size:13px}
@@ -96,6 +96,31 @@ input,textarea{font-size:16px}
 #ailog{max-height:14vh;overflow:auto}#ailog[hidden]{display:none}#ailog p{margin:3px 0;border-top:1px solid var(--line)}
 #btimer{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;z-index:12;padding:4px 14px;border-radius:999px;background:var(--panel);border:2px solid var(--hi);font:800 20px/1.2 monospace;color:var(--hi);pointer-events:none;font-variant-numeric:tabular-nums}
 body:not(.bat) #btimer{display:none}body.warn #btimer{border-color:#ff4d4d;color:#ff4d4d}
+
+/* ===== settings: button size + language ===== */
+:root{--bs:1}
+button,select,input{font-size:calc(15px*var(--bs));padding:calc(5px*var(--bs)) calc(9px*var(--bs))}
+#acct,#bReset,#bCollect,#bSave,#gearBtn{font-size:calc(13px*var(--bs))}
+#acct{padding:calc(4px*var(--bs)) calc(10px*var(--bs))}
+#bReset{top:calc(env(safe-area-inset-top,0px) + 8px + 44px*var(--bs))}
+#bCollect{top:calc(env(safe-area-inset-top,0px) + 8px + 88px*var(--bs))}
+#bSave{top:calc(env(safe-area-inset-top,0px) + 8px + 132px*var(--bs))}
+#gearBtn{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px + 176px*var(--bs));z-index:9;background:var(--panel)}body.bat #gearBtn{display:none}
+#recenter,#zin,#zout{width:calc(40px*var(--bs));height:calc(40px*var(--bs));font-size:calc(22px*var(--bs));padding:0}
+#recenter{top:calc(env(safe-area-inset-top,0px) + 8px + 42px*var(--bs))}
+#zin{top:calc(env(safe-area-inset-top,0px) + 8px + 42px*var(--bs) + 46px*var(--bs))}
+#zout{top:calc(env(safe-area-inset-top,0px) + 8px + 42px*var(--bs) + 92px*var(--bs))}
+.card{font-size:calc(13px*var(--bs))}.card b{font-size:calc(14px*var(--bs))}.card small{font-size:calc(11px*var(--bs))}
+#bpanel .strip .card{flex-basis:calc(112px*var(--bs))}
+#bsheet #bpanel:not([hidden]){height:calc(178px*var(--bs))}
+#bbar>button{padding:calc(8px*var(--bs)) calc(10px*var(--bs))}
+#setm{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#000a;padding:12px}#setm[hidden]{display:none}
+#setm .box{width:min(380px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:2px solid var(--hi);border-radius:12px;padding:14px;box-shadow:0 0 24px #3ddc8466}
+#setm h2{margin:0 0 10px;font:800 1.3rem ui-monospace,Menlo,Consolas,monospace;color:var(--hi)}
+#setm .srow{margin:12px 0}#setm .srow>b{display:block;margin-bottom:6px}
+#setm input[type=range]{width:100%;padding:0}
+#setm .langs{display:flex;gap:8px}#setm .langs button{flex:1}
+#setm #bsPrev{margin-top:8px}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -115,6 +140,11 @@ body:not(.bat) #btimer{display:none}body.warn #btimer{border-color:#ff4d4d;color
 <p id="aerr" role="alert"></p>
 <button id="alogin">Log in</button><button id="asignup">Create account</button></div></div>
 <div id="loading" hidden>Loading your base…</div><div id="wallet"><div id="crypto" title="Crypto coins"><span class="coin">C</span><span id="cryptoN">0</span></div><div id="money">$0</div></div><div id="loot"><div id="lootT"></div><div class="lb"><div class="lf" id="lootF"></div></div><small id="lootS"></small></div><button id="recenter" aria-label="Center view on base">🎯</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+<button id="gearBtn" aria-label="Settings">⚙️ Settings</button>
+<div id="setm" hidden><div class="box"><h2 id="setT">Settings</h2>
+<div class="srow"><b>Language / 语言</b><div class="langs"><button id="lgEn">English</button><button id="lgZh">中文</button></div></div>
+<div class="srow"><b>Button size</b><input id="bsRange" type="range" min="0.8" max="1.8" step="0.1" value="1" aria-label="Button size"><div class="row"><small id="bsVal">100%</small><button id="bsReset">Reset size</button></div><button id="bsPrev" type="button">Preview button</button></div>
+<div class="row"><button id="setClose">Close</button></div></div></div>
 <button id="acct">🔑 Log in</button>
 <script>
 /* shows any script error on screen so a dead button can be diagnosed */
@@ -161,7 +191,7 @@ doorPct=r=>{const d=r<.99?0:Math.min(6,Math.ceil(-Math.log10(1-r))-2);return (r*
 /* Core stars: Core level 1 = 0 stars, level 2 = 1 star. A 1-star Core unlocks building levels 11-20. An Evolver at level 11+ unlocks virus levels 16-25. Core level 3 = 2 stars: building levels up to 30, and an Evolver at 21+ unlocks virus levels up to 35. */
 const coreLv=base=>blv(base.b.find(b=>b.t=="core")||{}),stars=base=>coreLv(base)-1,bmaxOf=(b,base=S.base)=>b.t=="core"?3:b.t=="decoy"||b.t=="market"||b.t=="bounty"?1:stars(base)>=2?30:stars(base)>=1?20:BMAX,
 locked=k=>(k=="mut"||k=="hawk"||k=="decoy"||k=="fw"||k=="market"||k=="bounty")&&stars(S.base)<1?"The "+T[k][0]+" needs a 1-star Core.":"",
-vmaxOf=v=>v=="slot"?Math.min(10,vmax()):vmax(), /* Overload Laser now levels like the other viruses: 15, 25 with an Evolver at 11+, 35 with an Evolver at 21+ */
+vmaxOf=v=>v=="ovl"||v=="slot"?Math.min(10,vmax()):vmax(), /* Overload Laser only has 10 levels */
 vmax=()=>blv(S.base.b.find(b=>b.t=="upg"&&!upping(b)&&blv(b)>=11)||{})>=21?35:blv(S.base.b.find(b=>b.t=="upg"&&!upping(b)&&blv(b)>=11)||{})>=11?25:VMAX,
 coreNeeds=()=>{const two=coreLv(S.base)>1,need=two?20:10,miss=Object.keys(T).filter(t=>!["core","decoy","market","bounty",...(two?[]:["mut","hawk","fw"])].includes(t)&&!S.base.b.some(b=>b.t==t&&!upping(b)&&blv(b)>=need)).map(t=>T[t][0]);return miss.length?`Core upgrade needs one of every building at level ${need}. Missing: ${miss.join(", ")}.`:""};
 const upOff=L=>Math.min(.75,L<=3?.2*(L-1):.4+.05*(L-3)); /* Upgrader discount on virus upgrades */
@@ -1531,9 +1561,8 @@ function vbuild(){const p=$("vpanel"),line=()=>p.appendChild(document.createElem
   const stat=document.createElement("div");stat.style.cssText="font-size:12px;line-height:1.4;padding:2px 4px;white-space:pre-line";const gi=GROUPS.find(g=>g[1][0]==v);if(gi){const h=document.createElement("div");h.className="vgh";h.textContent=gi[0];grid.append(h)}
   const x5=btn("×5",()=>{let n=0;for(let k=0;k<5;k++){const before=queue.length;code(v);if(queue.length==before)break;n++}vfill();note.textContent=n?`Queued ${n} ${nm(v)} virus${n>1?"es":""}.`:$("msg").textContent}),row=document.createElement("div");row.className="vx";row.append(x5,del);
   const dt=document.createElement("details"),sm=document.createElement("summary");sm.textContent="Details · upgrade · delete 5";dt.append(sm,b.querySelector(".desc"),stat,up,del5);
-  cell.append(b,row,dt);grid.append(cell);return{v,b,own,del,del5,up,stat,x5}});
+  cell.append(b,row,dt);grid.append(cell);return{v,b,own,del,del5,up,stat}});
  bar.max=1;bar.setAttribute("aria-label","Virus coding progress");vui={money,store,coding,bar,note,cards,list,sig:""}}
-const VSTAR={ovl:1,slot:1,ster:2}; /* Core stars a virus needs: black card while locked */
 const vstat=(v,l)=>{const p=power({[v]:l},v),f=x=>+x.toFixed(2);return({laser:`${f(1.5*p)} damage per hit (stacks)`,ovl:`${f(1.5*p)} damage per hit, +8.75% for every Overload Laser placed (max +175%), one per building`,gun:`${f(p)} damage per bullet`,spread:`${f(p)} damage per hit, one target`,shield:`${Math.round(80*p)} shield hp`,decrypter:`${(DEC_TIME/p).toFixed(1)}s to charge`,bomb:`${Math.round(BOMB_DMG*p)} damage, one hit, 5 bank spaces`,protector:`${Math.round(PROT_HP*p)} shield hp, heals ${f(PROT_HP*p*PROT_REGEN)}/s, 5 bank spaces`,blaster:`${Math.round(BLASTER.dmg*p)} damage every ${BLASTER.every}s, stuns ${BLASTER.stun}s, 3 bank spaces`,kraken:`${f(KRAKEN.dmg*p)} damage per step x Krakens joined, 4 bank spaces, net only`,shocker:`one use: stuns wired buildings ${f(shockStun(l))}s, 5 bank spaces`,access:"opens a stealth branch",wraith:"disables a building for good",ster:"strips anti-virus from one building for good, tiny visibility cost",slot:`${(slotMs(l)/1000).toFixed(2).replace(/\.?0+$/,"")}s setup, +1 slot on its building, then gone, once per building`})[v]||""};
 function vfill(){if($("vpanel").hidden)return;const u=vui,have=total(S.units),max=vcap();
  const q=queue[0],ms=q?Math.max(0,q.end-Date.now()):0,left=Math.ceil(ms/1000),done=q?Math.max(0,Math.min(1,1-ms/codeMs(q.v))):0;
@@ -1545,7 +1574,7 @@ function vfill(){if($("vpanel").hidden)return;const u=vui,have=total(S.units),ma
  if(sig!=u.sig){u.sig=sig;u.list.replaceChildren(...runs().map((g,i)=>{const r=document.createElement("div"),t=document.createElement("span");
   r.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0";t.textContent=`${i?"Then":"Coding now"}: ${runName(g)}`;
   r.append(t,btn(`Cancel 1 (+$${g.last.c??V[g.v][0]})`,()=>{qcancel(g.last);u.note.textContent=$("msg").textContent}));return r}))}
- u.cards.forEach(({v,b,own,del,del5,up,stat,x5})=>{const need=VSTAR[v]||0,lock=stars(S.base)<need,tb=b.querySelector("b");if(need&&!tb.textContent.startsWith("⭐"))tb.textContent="⭐".repeat(need)+" "+tb.textContent;b.classList.toggle("vlock",lock);b.disabled=lock;if(x5)x5.disabled=lock;const price=b.querySelector(".price"),pc=lock?`🔒 Needs ${need}-star Core`:`Cost $${vcost(v,lvl(S.units.lv,v))}`;if(price.textContent!=pc)price.textContent=pc;del.disabled=del5.disabled=!(S.units[v]>0);del5.textContent=(S.units[v]||0)<5?"🗑 Delete all ("+(S.units[v]||0)+")":"🗑 Delete 5";const l=lvl(S.units.lv,v);own.textContent=`Level ${l} · You have: ${S.units[v]||0}`;
+ u.cards.forEach(({v,b,own,del,del5,up,stat})=>{const price=b.querySelector(".price"),pc=`Cost $${vcost(v,lvl(S.units.lv,v))}`;if(price.textContent!=pc)price.textContent=pc;del.disabled=del5.disabled=!(S.units[v]>0);del5.textContent=(S.units[v]||0)<5?"🗑 Delete all ("+(S.units[v]||0)+")":"🗑 Delete 5";const l=lvl(S.units.lv,v);own.textContent=`Level ${l} · You have: ${S.units[v]||0}`;
   up.disabled=!act("upg")||l>=vmaxOf(v);up.textContent=l>=vmaxOf(v)?"Max level":!count("upg")?"Build an Upgrader":!act("upg")?"Upgrader is upgrading":`⬆ Level ${l+1} ($${vUpCost(l)})`;
   const tx=`Now (Lv${l}): ${vstat(v,l)}\n`+(l>=vmaxOf(v)?"Max level reached":`After upgrade (Lv${l+1}): ${vstat(v,l+1)}, costs $${vcost(v,l+1)} to code`);if(stat.dataset.t!=tx){stat.dataset.t=tx;stat.textContent=tx}b.classList.toggle("poor",S.money<vcost(v,l))})}
 function vshow(on){if(on){if(!vui)vbuild();vui.note.textContent="";$("bpanel").hidden=true;$("spanel").hidden=true;$("hpanel").hidden=true}
@@ -1914,5 +1943,186 @@ function openMutator(pick){
   const go=btn("🎲 "+(roll?"Refresh":"Roll trait")+" · $"+C,()=>{if(S.money<C)return;pay(-C);roll=mutRoll(L);note="";keep();draw();paint()});go.disabled=S.money<C;
   const row2=mk("div");row2.className="row";row2.append(go,btn("Close",()=>W.remove()));bx.append(row2)};
  paint();document.body.append(W)}
+</script>
+<script>
+(function(){
+"use strict";
+const KEY="ns_ui";let cfg={lang:"en",bs:1};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x){cfg.lang=x.lang==="zh"?"zh":"en";cfg.bs=Math.min(1.8,Math.max(.8,+x.bs||1))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
+
+/* ---------- dictionary (longest match first) ---------- */
+const D=[
+["Network Siege","网络围攻"],["Create an account to play, or log in to continue. Your progress is saved to your account. No email needed.","创建账号开始游戏，或登录继续。进度会保存到你的账号，无需邮箱。"],
+["Username","用户名"],["Password","密码"],["Log in","登录"],["Create account","创建账号"],["Log out","退出登录"],["Refresh","刷新"],
+["My base","我的基地"],["Attack target","攻击目标"],["Attack history","攻击记录"],["Normal bot attack","普通机器人攻击"],["Infinite virus bot","无限病毒机器人"],
+["Loading your base…","正在加载你的基地…"],["Loading…","加载中…"],["Crypto coins","加密币"],["Center view on base","回到基地"],["Zoom in","放大"],["Zoom out","缩小"],
+["♻ Reset","♻ 重置"],["💰 Collect all","💰 全部收集"],["💾 Save","💾 保存"],["🔑 Log in","🔑 登录"],["🔍 Search","🔍 搜索"],["🔨 Build","🔨 建造"],["📜 History","📜 记录"],["🦠 Virus","🦠 病毒"],
+["Build menu","建造菜单"],["Show or hide AI log","显示或隐藏AI日志"],
+["Money space is full. Build or upgrade an M-Bank for the rest.","金钱空间已满。请建造或升级 M-Bank 存放剩余的钱。"],
+["Not enough money to search.","搜索所需金钱不足。"],["Not enough money to upgrade.","升级所需金钱不足。"],["Not enough money for this bounty.","悬赏所需金钱不足。"],["Not enough money space. Build or upgrade a Database.","金钱空间不足。请建造或升级数据库。"],["Not enough money.","金钱不足。"],
+["Nothing to collect yet.","暂时没有可收集的。"],["Nothing to upgrade right now.","现在没有可升级的。"],["Nothing to upgrade","没有可升级的"],
+["Log in first to find players.","请先登录再查找玩家。"],["Log in to do daily quests.","登录后才能做每日任务。"],["Log in to see who attacked you.","登录后可查看谁攻击了你。"],["Log in to set a bounty.","登录后才能设置悬赏。"],
+["Base saved online.","基地已在线保存。"],["Saved on this device. Log in to let others attack it.","已保存在本设备。登录后其他玩家才能攻击它。"],["Saved on this device. Log in to save to your account.","已保存在本设备。登录后可保存到账号。"],
+["Progress saved: base, money, viruses, crypto and quests.","进度已保存：基地、金钱、病毒、加密币和任务。"],["Could not save. Check your connection and try again.","保存失败。请检查网络后重试。"],
+["Finish the attack first, then save.","请先结束攻击，再保存。"],["Finish the current battle first.","请先结束当前战斗。"],
+["Every building must be wired back to the Core.","每座建筑都必须连线回核心。"],["All wires removed. Wire every building to the Core to save your base online.","所有连线已移除。请把每座建筑连到核心，才能在线保存基地。"],
+["Are you sure you want to continue? This disconnects every building and spreads them out.","确定要继续吗？这会断开所有建筑并把它们分散开。"],["? This cannot be undone.","？此操作无法撤销。"],
+["Disconnected.","已断开。"],["Connected. They were far apart, so they were pulled closer.","已连接。它们相距太远，已被拉近。"],["Connected.","已连接。"],["No free wire slot on one of those.","其中一座建筑没有空闲连线位。"],
+["Drag to, or tap, another building to connect or disconnect.","拖动到或点击另一座建筑来连接或断开。"],
+["Build a Coder to make viruses.","建造病毒编码器来制造病毒。"],["Build a Generator to make money.","建造发电机来赚钱。"],["Build a V-Bank to store viruses.","建造 V-Bank 来存放病毒。"],["Build a Virus Coder first.","请先建造病毒编码器。"],["Build some towers first.","请先建造一些塔。"],["Build an Upgrader","建造升级器"],
+["Storage full. Build another V-Bank.","仓库已满。请再建一个 V-Bank。"],["Code some viruses first.","请先编码一些病毒。"],["No viruses here.","这里没有病毒。"],["All virus slots on that building are full.","该建筑的病毒槽已满。"],
+["Attack started. You have","攻击开始。你有"],["Get ready to attack","准备攻击"],["Attack failed","攻击失败"],["Attack over: ","攻击结束："],["Attack over:","攻击结束："],["Replay over: ","回放结束："],["Simulation over: ","模拟结束："],["Replaying the attack.","正在回放攻击。"],["Replay of a real attack on your base.","这是对你基地真实攻击的回放。"],
+["A bot is attacking a copy of your base. Your money, buildings and viruses are safe.","机器人正在攻击你基地的副本。你的金钱、建筑和病毒都是安全的。"],
+["Out of moves, retreating.","无路可走，正在撤退。"],["Retreat","撤退"],["Escape","逃离"],["Skip","跳过"],["Watch","观看"],["Close","关闭"],["Cancel","取消"],["Enter","进入"],["Auto","自动"],
+["Access placed. Stealth mode active.","已部署渗透程序。潜行模式启动。"],["Access deployed. Branch opened.","渗透程序已部署。分支已开启。"],["Offensive program placed. Stealth ended.","已部署攻击程序。潜行结束。"],["Stealth ended.","潜行结束。"],["Stealth has already ended.","潜行已经结束。"],
+["Access can only be placed on red buildings or already-accessed nodes.","渗透程序只能放在红色建筑或已渗透的节点上。"],["Access must be the first program you place on a netConnection to start a stealth hack.","要开始潜行入侵，渗透程序必须是你在网络连接上放置的第一个程序。"],
+["Take control of the Core to see comments on this base.","控制核心后才能查看此基地的评论。"],["No comments on your base yet.","你的基地还没有评论。"],["Comments on your base","你基地的评论"],["Post comment","发表评论"],["Comment posted. You can post another.","评论已发布，你可以再发一条。"],["Check comment","检查评论"],["Comment","评论"],
+["Nobody has attacked your base yet.","还没有人攻击过你的基地。"],["Attacks on my base","对我基地的攻击"],["No other players yet.","暂时没有其他玩家。"],
+["No search yet. Pay to find players you can attack. Each Internet you build finds 2 more.","还没有搜索。付费查找可攻击的玩家。每建一个 Internet 多找到 2 个。"],["Search players","搜索玩家"],["Find players","查找玩家"],
+["Bounty Board","悬赏榜"],["Bounty is live.","悬赏已发布。"],["Bounty cancelled. Unclaimed money returned.","悬赏已取消，未领取的钱已退还。"],["No bounties here yet. Pick All to place one.","这里还没有悬赏。选择“全部”来发布一个。"],["Place bounty","发布悬赏"],["Has bounty","有悬赏"],["Set by me","我发布的"],
+["Market","市场"],["Buy max","全部买入"],["Sell all","全部卖出"],["Sell 10","卖出 10"],["Sell 1","卖出 1"],["Buy at $","买入价 $"],["Best sale","最佳卖出"],["Net profit","净利润"],["Net loss","净亏损"],["Spent on buying","买入花费"],["Chart style","图表样式"],
+["Same price for every player. No limits. Buy low, sell high.","所有玩家价格相同，没有限制。低买高卖。"],
+["Total profit / loss","总盈亏"],["Closed sales so far","已完成的卖出"],["Open position now","当前持仓"],["Return on money spent","投入回报率"],
+["Program Library","程序库"],["Defense & utility","防御与辅助"],["Money","金钱"],["Info","信息"],["Level ","等级 "],["Max level reached","已达最高等级"],["Max level.","已达最高等级。"],["Max level","最高等级"],
+["Make money","赚钱"],["Makes viruses.","制造病毒。"],["Makes","制造"],["Stores 10 viruses.","可存放 10 个病毒。"],["Stores","存放"],["Heals","治疗"],["Range","范围"],["Charge time","充能时间"],["Damage resistance","伤害抗性"],["Laser damage","激光伤害"],["Shot damage","射击伤害"],["Coding speed","编码速度"],
+["Money earned from farms you controlled","从你控制的农场获得的金钱"],["Money earned (practice, no reward)","获得金钱（练习，无奖励）"],["Money stolen","偷取的金钱"],["Spent on viruses","病毒花费"],["Crypto earned (1 per point)","获得加密币（每分 1 个）"],["Crypto (practice, no reward)","加密币（练习，无奖励）"],["Attack points","攻击得分"],
+["Controlled all money buildings (Core, M-Bank, Generator)","控制了所有金钱建筑（核心、M-Bank、发电机）"],["Controlled every building","控制了所有建筑"],["Controlled the Core","控制了核心"],["All control","全部控制"],["All money","全部金钱"],
+["Take full control of 3 bases","完全控制 3 个基地"],["Attack other players 3 times","攻击其他玩家 3 次"],["Attack other players 5 times","攻击其他玩家 5 次"],["Earn $10,000 from raids","通过突袭赚取 $10,000"],["Earn $5,000 from raids","通过突袭赚取 $5,000"],["Earn 3 crypto from attacks","通过攻击赚取 3 个加密币"],["Score 6 control points in attacks","在攻击中获得 6 个控制点"],["Score 9 control points in attacks","在攻击中获得 9 个控制点"],["Spend $2,000 on viruses while attacking other bases","攻击其他基地时在病毒上花费 $2,000"],["Spend $4,000 on viruses while attacking other bases","攻击其他基地时在病毒上花费 $4,000"],["Steal $3,000 or more in one raid","一次突袭偷取 $3,000 或更多"],
+["Quest done: +","任务完成：+"],["New daily quests. You got ","新的每日任务。你获得 "],["Each finished quest gives ","每个完成的任务奖励 "],
+["Start AI","启动 AI"],["Stop AI","停止 AI"],["AI control","AI 控制"],["AI took control.","AI 已接管。"],["AI stopped. You are in control.","AI 已停止，由你控制。"],["Command for the AI","给 AI 的指令"],["Groq API key","Groq API 密钥"],["Paste Groq API key","粘贴 Groq API 密钥"],["Paste your Groq API key first","请先粘贴你的 Groq API 密钥"],["Key saved on this device","密钥已保存在本设备"],["Connecting to Groq…","正在连接 Groq…"],["Groq rejected the API key","Groq 拒绝了该 API 密钥"],["Groq limit reached, waiting","已达 Groq 限制，等待中"],["Groq AI is in control. Keep this tab open and visible.","Groq AI 正在控制。请保持此标签页打开并可见。"],["Request failed","请求失败"],
+["REAL WORLD","现实世界"],["MIRROR WORLD COLLAPSED","镜像世界已崩塌"],["MIRROR WORLD","镜像世界"],["Hacker bot (Mirror World)","黑客机器人（镜像世界）"],["Practice bot","练习机器人"],["Practice","练习"],["Online","在线"],["Random (Core or a Decoy)","随机（核心或诱饵）"],["Stay (always the real Core)","固定（始终是真核心）"],["FAKE CORE","假核心"],
+/* buildings & viruses */
+["Overload Laser","过载激光"],["Beam Cannon","光束炮"],["Server Farm","服务器农场"],["Decoy Core","诱饵核心"],["Slot Expander","槽位扩展器"],["Port Splice III","端口拼接 III"],["Port Splice II","端口拼接 II"],["Port Splice","端口拼接"],["Overclock III","超频 III"],["Overclock II","超频 II"],["Overclock","超频"],["Hardened III","强化 III"],["Hardened II","强化 II"],["Hardened","强化"],["Extra Ports","额外端口"],
+["Battering Ram","攻城锤"],["Black ICE","黑冰"],["ICE Wall","冰墙"],["Code Gate","代码门"],["Password Door","密码门"],["Anti-virus pellet","杀毒弹"],["Guardian shield","守卫护盾"],["Evolver","进化器"],["Mutator","突变器"],["Compiler","编译器"],["Sterilizer","灭菌器"],["Protector","保护者"],["Guardian","守卫"],["Scanner","扫描器"],["Shocker","电击器"],["Shuriken","手里剑"],["Sentry","哨兵"],["Blaster","爆破器"],["Maniac","狂人"],["Kraken","克拉肯"],["Database","数据库"],["Firewall","防火墙"],["Core","核心"],["Access","渗透"],["Wraith","幽灵"],["Stealth","潜行"],["Epic","史诗"],["Rare","稀有"],
+["Roll trait","抽取特性"],["Roll price","抽取价格"],["Each roll costs $","每次抽取花费 $"],["Current trait: ","当前特性："],["No trait applied.","未应用特性。"],["Kept the current trait.","保留当前特性。"],
+["Blocks laser and gun damage","抵挡激光和枪械伤害"],["Bot has unlimited viruses","机器人拥有无限病毒"],["Attacks one wired building. Stacks for more damage.","攻击一座已连线的建筑，可叠加提高伤害。"],["Protects its own building with a shield.","用护盾保护自己的建筑。"],["Shields its own building.","为自己的建筑提供护盾。"],["Makes money. Tap it to collect. Holds less loot than a Database when raided.","赚钱。点击收集。被突袭时可被抢走的钱比数据库少。"],["Adds $5000 of money space. A raider takes a bigger share of loot from a Database than from a Money Farm.","增加 $5000 的金钱空间。突袭者从数据库抢走的比例比从金钱农场更大。"],
+["Holds your data and some money. Losing it is the first of three losing points. Cannot be sold.","存放你的数据和部分金钱。失去它是三个失败点中的第一个。不能出售。"],
+["Fast bullets at every wired building. Each one shoots separately.","向每个已连线的建筑快速射击，每个单独开火。"],["Fires a black laser at a red building wired to it.","向与其连线的红色建筑发射黑色激光。"],["Fires at a wired building. Stacks for more damage.","攻击已连线的建筑，可叠加提高伤害。"],["Sends anti-virus along wires to win back red buildings.","沿连线发送杀毒程序夺回红色建筑。"],
+["Needs a 1-star Core.","需要 1 星核心。"],["Needs a 2-star Core.","需要 2 星核心。"],["Overload Laser needs a 1-star Core.","过载激光需要 1 星核心。"],["Slot Expander needs a 1-star Core.","槽位扩展器需要 1 星核心。"],["Sterilizer needs a 2-star Core.","灭菌器需要 2 星核心。"],["Sterilizer can only be placed on an accessed building.","灭菌器只能放在已渗透的建筑上。"],["Kraken can only be installed on a netConnection.","克拉肯只能安装在网络连接上。"],["Only one Kraken can be installed on each netConnection.","每个网络连接只能安装一个克拉肯。"],["Only one Overload Laser can go on each building.","每座建筑只能放一个过载激光。"],
+["Sterilizer installed. This building can no longer carry or spread anti-virus.","灭菌器已安装。该建筑不能再携带或传播杀毒程序。"],
+["Request","请求"],["Error: ","错误："]
+];
+/* dynamic patterns: [regex, fn] */
+const R=[
+[/Collected \$(\d+)\./g,(m,a)=>`已收集 $${a}。`],
+[/Not enough money for the other (\d+)\./g,(m,a)=>`其余 ${a} 个所需金钱不足。`],
+[/Level (\d+)/g,(m,a)=>`等级 ${a}`],
+[/Lv(\d+)/g,(m,a)=>`${a}级`],
+[/Found (\d+) players for \$(\d+)\./g,(m,a,b)=>`以 $${b} 找到 ${a} 名玩家。`],
+[/Search (\d+) players \(\$(\d+)\)/g,(m,a,b)=>`搜索 ${a} 名玩家（$${b}）`],
+[/Cancelled (.+?) virus\. \$(\d+) returned\./g,(m,a,b)=>`已取消 ${a} 病毒，退还 $${b}。`],
+[/Removed (.+?) virus\./g,(m,a)=>`已移除 ${a} 病毒。`],
+[/(\d+) seconds left\./g,(m,a)=>`剩余 ${a} 秒。`],
+[/(\d+)s left/g,(m,a)=>`剩余 ${a}秒`],
+[/Attack on (.+)/g,(m,a)=>`攻击 ${a}`],
+[/Building (.+?): tap a clear spot on the map \(tap the card again to cancel\)\./g,(m,a)=>`建造 ${a}：点击地图上的空地（再次点击卡片可取消）。`],
+[/Bought (\d+) shares? for \$([\d.,]+)/g,(m,a,b)=>`买入 ${a} 股，花费 $${b}`],
+[/Sold (\d+) shares? for \$([\d.,]+)/g,(m,a,b)=>`卖出 ${a} 股，获得 $${b}`],
+[/Queued (\d+) /g,(m,a)=>`已排队 ${a} 个 `],
+[/(\d+) viruses stored\./g,(m,a)=>`已存放 ${a} 个病毒。`],
+[/(\d+) virus stored\./g,(m,a)=>`已存放 ${a} 个病毒。`],
+[/Attack (?=\S)/g,"攻击 "],
+];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const DS=D.slice().sort((a,b)=>b[0].length-a[0].length).map(([en,zh])=>{
+  const w=/^[A-Za-z]/.test(en)?"\\b":"",w2=/[A-Za-z]$/.test(en)?"\\b":"";
+  return [new RegExp(w+esc(en)+w2,"g"),zh]});
+const cache=new Map();
+function tr(s){
+  if(!/[A-Za-z]{2}/.test(s))return s;
+  if(cache.has(s))return cache.get(s);
+  let o=s;
+  for(const [re,fn] of R.slice(0,-1))o=o.replace(re,fn);
+  for(const [re,zh] of DS)o=o.replace(re,()=>zh);
+  o=o.replace(/Attack (?=\S)/g,"攻击 ");
+  if(cache.size>4000)cache.clear();
+  cache.set(s,o);return o;
+}
+
+/* ---------- apply to DOM ---------- */
+const textRec=new WeakMap(),attrRec=new WeakMap(),ATTRS=["title","placeholder","aria-label"];
+function doText(n){
+  const rec=textRec.get(n),cur=n.data;
+  if(cfg.lang==="zh"){
+    if(rec&&cur===rec.zh)return;
+    const zh=tr(cur);
+    if(zh!==cur){textRec.set(n,{en:cur,zh});n.data=zh}else textRec.delete(n);
+  }else if(rec){ if(cur===rec.zh)n.data=rec.en; textRec.delete(n)}
+}
+function doAttrs(el){
+  for(const a of ATTRS){
+    if(!el.hasAttribute||!el.hasAttribute(a))continue;
+    let m=attrRec.get(el);if(!m){m={};attrRec.set(el,m)}
+    const rec=m[a],cur=el.getAttribute(a);
+    if(cfg.lang==="zh"){
+      if(rec&&cur===rec.zh)continue;
+      const zh=tr(cur);
+      if(zh!==cur){m[a]={en:cur,zh};el.setAttribute(a,zh)}else delete m[a];
+    }else if(rec){ if(cur===rec.zh)el.setAttribute(a,rec.en); delete m[a]}
+  }
+}
+function walk(root){
+  if(root.nodeType===3){doText(root);return}
+  if(root.nodeType!==1)return;
+  if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.tagName))return;
+  doAttrs(root);
+  for(let c=root.firstChild;c;c=c.nextSibling)walk(c);
+}
+let busy=false;
+const mo=new MutationObserver(ms=>{
+  if(busy)return;busy=true;
+  try{for(const m of ms){
+    if(m.type==="characterData")doText(m.target);
+    else if(m.type==="attributes")doAttrs(m.target);
+    else m.addedNodes.forEach(walk);
+  }}finally{busy=false;mo.takeRecords()}
+});
+function observe(){mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS})}
+function applyLang(){
+  busy=true;
+  try{walk(document.body);document.title=cfg.lang==="zh"?"网络围攻":"Network Siege";document.documentElement.lang=cfg.lang==="zh"?"zh":"en"}finally{busy=false;mo.takeRecords()}
+}
+
+/* ---------- settings UI ---------- */
+const $=id=>document.getElementById(id);
+const UI={
+  en:{gear:"⚙️ Settings",title:"Settings",size:"Button size",reset:"Reset size",prev:"Preview button",close:"Close"},
+  zh:{gear:"⚙️ 设置",title:"设置",size:"按钮大小",reset:"重置大小",prev:"预览按钮",close:"关闭"}
+};
+function applySize(){
+  document.documentElement.style.setProperty("--bs",String(cfg.bs));
+  $("bsRange").value=cfg.bs;$("bsVal").textContent=Math.round(cfg.bs*100)+"%";
+}
+function labels(){
+  const u=UI[cfg.lang];
+  $("gearBtn").textContent=u.gear;$("setT").textContent=u.title;
+  $("bsRange").parentNode.previousElementSibling;
+  $("bsReset").textContent=u.reset;$("bsPrev").textContent=u.prev;$("setClose").textContent=u.close;
+  $("bsRange").closest(".srow").firstElementChild.textContent=u.size;
+  $("lgEn").className=cfg.lang==="en"?"on":"";$("lgZh").className=cfg.lang==="zh"?"on":"";
+}
+function setLang(l){
+  cfg.lang=l;save();
+  busy=true;try{labels()}finally{busy=false;mo.takeRecords()}
+  applyLang();
+}
+function init(){
+  /* the game's own scripts may overwrite these labels, so mark them as already localised and skip them */
+  $("gearBtn").onclick=()=>{$("setm").hidden=false};
+  $("setClose").onclick=()=>{$("setm").hidden=true};
+  $("setm").addEventListener("click",e=>{if(e.target===$("setm"))$("setm").hidden=true});
+  $("lgEn").onclick=()=>setLang("en");$("lgZh").onclick=()=>setLang("zh");
+  $("bsRange").oninput=e=>{cfg.bs=Math.min(1.8,Math.max(.8,+e.target.value||1));save();applySize()};
+  $("bsReset").onclick=()=>{cfg.bs=1;save();applySize()};
+  applySize();labels();
+  if(cfg.lang==="zh")applyLang();
+  observe();
+}
+/* settings panel texts are set by labels(); keep the translator from fighting them */
+const _doText=doText;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+
 </script>
 </body></html>
