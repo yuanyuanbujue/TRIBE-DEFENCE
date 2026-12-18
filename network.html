@@ -2003,6 +2003,75 @@ const D=[
 ["Sterilizer installed. This building can no longer carry or spread anti-virus.","灭菌器已安装。该建筑不能再携带或传播杀毒程序。"],
 ["Request","请求"],["Error: ","错误："]
 ];
+const D2=[
+/* ---- buildings ---- */
+["netConnection","网络接入点"],["Program Library","程序库"],["A.I. Beetle","AI 甲虫"],["A.I. Hawk","AI 猎鹰"],["Turret","炮塔"],["Compiler","病毒编译器"],["Scanner","扫描仪"],["Guardian","守卫者"],["Sentry","哨兵"],["Evolver","进化器"],["Mutator","突变器"],["Database","数据库"],["Server Farm","服务器农场"],["Black ICE","黑冰炮"],["Code Gate","代码门"],["Password Door","密码门"],["Firewall","防火墙"],["Decoy Core","诱饵核心"],["Bounty Board","悬赏榜"],["Market","股票市场"],["Upgrader","升级器"],["Internets","互联网节点"],["Internet","互联网节点"],["M-Banks","M-Bank"],["Money Farm","金钱农场"],["Generators","发电机"],["Generator","发电机"],
+/* ---- viruses ---- */
+["Kraken","海怪"],["Beam Cannon","光束炮"],["Overload Laser","过载激光"],["ICE Wall","冰墙"],["Shuriken","飞镖"],["Battering Ram","破门锤"],["Worms","蠕虫"],["Maniac","自爆狂"],["Protector","保护者"],["Blaster","爆破手"],["Shocker","电击者"],["Sterilizer","灭菌器"],["Slot Expander","槽位扩展器"],["Access","渗透"],["Wraith","幽灵"],["Decrypter","解密器"],["decrypter","解密器"],["brute force","暴力破解"],["Brute force","暴力破解"],["Anti-virus","杀毒程序"],["anti-virus","杀毒程序"],["antivirus","杀毒程序"],
+["virus","病毒"],["Viruses","病毒"],["viruses","病毒"],["Virus","病毒"],["wires","连线"],["wire","连线"],["Wires","连线"],["Worms","蠕虫"],["Turrets","炮塔"],
+/* ---- names inside count lines ---- */
+["Viruses left:","剩余病毒："],["Attacker has left:","攻击者剩余："],["Attacker placed:","攻击者已部署："],
+/* ---- hints ---- */
+["Tap a building for Info and Sell (tapping a Generator also collects). Press and drag to move it. Hold it still until it glows, then drag to or tap another building to connect or disconnect them. To build, pick a type and tap a clear spot. Wire everything back to the Core. Drag empty ground to move around the map.","点击建筑可查看信息和出售（点击发电机还能收钱）。按住并拖动可移动建筑。按住不动直到发光，再拖到或点击另一座建筑即可连接或断开。建造时选择类型并点击空地。所有建筑都要连回核心。拖动空地可移动地图。"],
+["Tap a virus to code it.","点击病毒即可编码。"],["Tap a building to add or cancel viruses. ","点击建筑可添加或取消病毒。"],["Tap again to spend $","再次点击以花费 $"],["Tap one of your towers to give it a trait. Tap empty ground to cancel.","点击你的一座塔来赋予特性。点击空地取消。"],["Tell the AI what to do","告诉 AI 要做什么"],
+["That cannot be mutated. Press Mutate to try again.","这个无法突变。再按一次突变重试。"],["That is already taken or done.","这个已被领取或已完成。"],
+["The bounty server did not answer. Run the new bounty.sql first.","悬赏服务器没有响应。请先运行新的 bounty.sql。"],["The market server did not answer. Try again.","市场服务器没有响应，请重试。"],
+["The server refused another comment on this base (database rule: one comment per player). See the SQL fix.","服务器拒绝了对该基地的再次评论（数据库规则：每位玩家只能评论一次）。请查看 SQL 修复。"],
+["This base already paid its 3 crypto. ","该基地已经付过 3 个加密币。"],["This building already got its extra slot. Slot Expander works once per building.","这座建筑已获得额外槽位。槽位扩展器每座建筑只能用一次。"],["This building is already sterilized.","这座建筑已被灭菌。"],
+["Those players are no longer available. Search again.","这些玩家已不可用，请重新搜索。"],["Tower: ","塔："],["Trades made","交易次数"],["Trait changed.","特性已更换。"],["Trait removed.","特性已移除。"],
+["Up to 100 words. You can comment as many times as you like.","最多 100 字。你可以评论任意多次。"],["Upgrade the Core ($","升级核心 ($"],["Upgrade ","升级 "],["Upgrader is upgrading","升级器正在升级"],
+["Upgrades a whole virus type, up to level 15 (level 25 with an Evolver at level 11+). Its own level makes upgrades cheaper.","升级整个病毒类型，最高 15 级（进化器 11 级以上可到 25 级）。它自身等级越高，升级越便宜。"],
+["Use 1-100 people and at least $1 each.","请使用 1-100 人，每人至少 $1。"],["V-Banks are full. Build another one.","V-Bank 已满。请再建一个。"],["Virus coding progress","病毒编码进度"],["Virus cost (practice, you paid nothing)","病毒花费（练习，你没有付费）"],["Virus levels: ","病毒等级："],["Virus slots","病毒槽"],["Virus upgrade cost","病毒升级花费"],
+["Viruses can only go on red buildings you control. Start at a netConnection.","病毒只能放在你控制的红色建筑上。请从网络接入点开始。"],
+["Visibility full. Stealth ended. Place a virus to start the timer.","可见度已满，潜行结束。放置病毒以启动计时。"],["Wait and save money","等待并存钱"],["Wait for the first Access to finish deploying before expanding the branch.","请等第一个渗透程序部署完成后再扩展分支。"],
+["Watch a bot attack a copy of your base. Your money, buildings and viruses are safe.","观看机器人攻击你基地的副本。你的金钱、建筑和病毒都是安全的。"],
+["When an attack starts, the real Core is picked at random from your Core and Decoy Cores.","攻击开始时，真核心会从你的核心和诱饵核心中随机选出。"],["When an attack starts, your real Core stays the real Core. Decoys stay fake.","攻击开始时，你的真核心保持为真核心，诱饵保持为假。"],
+["Where attackers get in (1 wire). Attackers can put up to 3 viruses on it. You need at least one.","攻击者的入口（1 条连线）。攻击者最多可在上面放 3 个病毒。你至少需要一个。"],
+["Winning sales","盈利卖出"],["Wire a cut-off building back to the Core","把断开的建筑重新连回核心"],["Wire every building to the Core first, so the upgrade can be saved online.","请先把每座建筑连到核心，这样升级才能在线保存。"],["Wire every building to the Core first, so the upgrades can be saved online.","请先把每座建筑连到核心，这样升级才能在线保存。"],
+["Wraith can only be placed on a node next to an Access.","幽灵只能放在渗透节点旁边的节点上。"],["Wraith installed. Node permanently disabled.","幽灵已安装。该节点被永久禁用。"],["Write something first.","请先写点内容。"],["You are attacking. ","你正在攻击。"],["You cannot attack your own base.","你不能攻击自己的基地。"],["You don't control this building yet.","你还没有控制这座建筑。"],
+["You earned $","你从控制的农场赚到了 $"],["You still earned $","你仍从控制的农场赚到了 $"],["from the farms you controlled.","。"],["You got ","你获得 "],[" crypto. "," 个加密币。"],["You have no shares to sell.","你没有可卖的股票。"],["You have not attacked anyone yet.","你还没有攻击过任何人。"],["You need 1 crypto for an instant upgrade.","立即升级需要 1 个加密币。"],["You need at least one Internet.","你至少需要一个互联网节点。"],["You stole $","你偷到了 $"],["You stole","你偷取了"],["You have $","你有 $"],
+["Your Mutator is upgrading or missing. It cannot mutate until it is done.","你的突变器正在升级或不存在，完成前无法突变。"],["Your Mutator is upgrading. It cannot mutate until it is done.","你的突变器正在升级，完成前无法突变。"],
+["Take full control of 5 bases","完全控制 5 个基地"],
+["Core upgrade needs one of every building at level ","核心升级需要每种建筑各一座达到等级 "],["Missing","缺少"],
+["cannot mutate towers","无法突变塔"],["cannot upgrade viruses","无法升级病毒"],["disables a building for good","永久禁用一座建筑"],["does not attack","不攻击"],["does not fire","不开火"],["does not heal","不治疗"],["gives no resistance","不提供抗性"],["gives no shields","不提供护盾"],["has no password (no resistance at all)","没有密码（完全没有抗性）"],["keeps coding viruses at its current level","保持当前等级继续编码病毒"],["keeps its money space at its current level","保持当前等级的金钱空间"],["keeps storing viruses at its current level","保持当前等级继续存放病毒"],["makes no money","不产出金钱"],["network hacker","网络黑客"],["none (wire it to a Guardian)","无（请把它连到守卫者）"],["not enough money","金钱不足"],["once per player","每位玩家一次"],["opens a stealth branch","开启潜行分支"],["sees nothing","什么也看不到"],["sends no anti-virus","不发送杀毒程序"],["stays open so attackers can still enter","保持开启，攻击者仍可进入"],["strips anti-virus from one building for good, tiny visibility cost","永久清除一座建筑的杀毒程序，可见度代价很小"],["s after it breaks"," 秒（破裂后）"],["basic rules","基础规则"],["gave up","放弃了"],["failed","失败"],["attacked and failed","攻击失败"],
+["↩ Choose another tower","↩ 选择另一座塔"],["✅ Change to this","✅ 更换为此特性"],["🔒 Keep current","🔒 保留当前"],["🗑 Remove trait","🗑 移除特性"],["🗑 Delete all (","🗑 全部删除 ("],["🔄 Refresh all ","🔄 全部刷新 "],["🎯 Daily quests","🎯 每日任务"],["🎭 Core when attacked: ","🎭 被攻击时的核心："],["⭐⭐ 2 star Core","⭐⭐ 2 星核心"],
+["🎭 That Core was a fake! Keep looking for the real one.","🎭 那是假核心！继续寻找真核心。"],["💥 Brute force virus hit!","💥 暴力破解病毒命中！"],["💥 You lost a piece. The mirror world collapsed into one board.","💥 你失去了一个棋子。镜像世界合并成了一块棋盘。"],["🔓 Password door unlocked.","🔓 密码门已解锁。"],["⚡ Shocker virus fired.","⚡ 电击病毒已发射。"],
+["⚡ Instant upgrade: skip the wait · 1 crypto (you have ","⚡ 立即升级：跳过等待 · 1 个加密币（你有 "],["⏳ Upgrading to level ","⏳ 正在升级到等级 "],["⬆ Upgrade all (need money)","⬆ 全部升级（金钱不足）"],["⬆ Upgrade all (","⬆ 全部升级 ("],["⚔ Anti-virus pellet damage (if it turns anti-virus): ","⚔ 杀毒弹伤害（若转为杀毒建筑）："],["🎯 Bounty on you: $","🎯 你身上的悬赏：$"],["🎯 Bounty claimed: $","🎯 已领取悬赏：$"],
+["Start an upgrade first, then spend 1 crypto to skip its waiting time.","请先开始升级，再花 1 个加密币跳过等待。"],["Refreshing replaces all ","刷新会替换全部 "],[" quests (finished ones are paid first). The price doubles with every refresh today."," 个任务（已完成的会先结算奖励）。今天每刷新一次价格翻倍。"],["Refreshing the quests needs $","刷新任务需要 $"],[" quests refreshed for $"," 个任务已刷新，花费 $"],
+[" crypto for yesterday's finished quests."," 个加密币，作为昨天完成任务的奖励。"],[" crypto. Resets daily."," 个加密币。每天重置。"],[" to search for players to attack"," 来搜索可攻击的玩家"],[" viruses left."," 个病毒剩余。"],[" virus to level "," 病毒升到等级 "],[" built. Hold it to wire it up."," 已建好。按住它来连线。"],[" Your money space is full."," 你的金钱空间已满。"],[" The attacker gave up."," 攻击者放弃了。"],[" That is all you could afford."," 这是你能负担的全部。"],[" Progress was not saved."," 进度未保存。"],
+["Money space","金钱空间"],["Details · upgrade · delete 5","详情 · 升级 · 删除 5 个"],["Level ${l}","等级 ${l}"],
+["Put your own money up as a bounty on any player, including yourself. Attackers who earn enough stars get an equal share. No levels. Save your base so others can see it.","拿出你自己的钱对任意玩家（包括自己）悬赏。获得足够星数的攻击者平分奖金。没有等级。请保存基地，其他人才能看到。"],
+["Opens a full-screen market with one global stock, NET Corp. The price rises when people buy and falls when they sell, with no limit up or down. Every player sees the same price, and what players buy and sell moves it for everyone. You can pick from 8 chart looks. Buy shares with money and sell them back to earn a profit. You buy 1% above the quote and sell 1% below it. Needs a 1-star Core. Max 1, no levels.","打开全屏股票市场，只有一支全球股票：NET Corp。有人买入时价格上涨，卖出时下跌，涨跌没有上限。所有玩家看到同一价格，大家的买卖会影响所有人。可选 8 种图表样式。用金钱买入股票，卖出赚取利润。买入价比报价高 1%，卖出价比报价低 1%。需要 1 星核心。最多 1 个，没有等级。"],
+["Has huge HP but no resistance of its own, like a Code Gate. Every building wired to a working Firewall takes less damage from all attacks (20% less at level 1, up to 50% at level 20). Resistance never stacks, and it does not work on Code Gates or other Firewalls. A captured, switched-off or stunned Firewall gives nothing. Needs a 1-star Core. Max 2.","生命值极高，但像代码门一样自身没有抗性。每座连到正常工作的防火墙的建筑，受到的所有攻击伤害都会降低（1 级降低 20%，20 级最高降低 50%）。抗性不叠加，对代码门和其他防火墙无效。被占领、关闭或眩晕的防火墙不起作用。需要 1 星核心。最多 2 个。"],
+["Looks exactly like a Core to attackers. When an attack starts, the real Core is picked at random from your Core and your Decoy Cores, and attackers cannot tell which. They only learn a Core was fake when they control it, and a fake gives no Core point. Needs a 1-star Core. Max 3, and each one costs more. Kraken ignores it.","在攻击者看来和核心一模一样。攻击开始时，真核心会从你的核心和诱饵核心中随机选出，攻击者无法分辨。只有控制它之后才会发现是假的，假核心不算核心得分。需要 1 星核心。最多 3 个，每个更贵。海怪不受它迷惑。"],
+["Gives one tower a trait. Traits: Extra Ports (+1/+2/+3 wires), Overclock (+7.5% damage per level, or +7.5% healing per level on an A.I. Beetle) or Hardened (+12% HP per level), level 1 common, 2 rare, 3 epic. Roll for a trait, then change to it or keep what the tower has. Each upgrade makes rolls cheaper, rarer traits likelier, and adds HP. 3 wires, and attackers can put 3 viruses on it. Needs a 1-star Core. 11 levels.","给一座塔赋予特性。特性：额外端口（+1/+2/+3 连线）、超频（每级 +7.5% 伤害，AI 甲虫则每级 +7.5% 治疗）、强化（每级 +12% 生命），1 级普通，2 级稀有，3 级史诗。抽取特性后可选择更换或保留原有特性。每次升级会让抽取更便宜、稀有特性概率更高，并增加生命值。3 条连线，攻击者最多可放 3 个病毒。需要 1 星核心。共 11 级。"],
+["Gives every wired building a shield that soaks damage first. Shields never stack, so one is enough per building. A broken shield is rebuilt after a few seconds while the Guardian still works.","给每座已连线的建筑一层先吸收伤害的护盾。护盾不叠加，每座建筑一个就够。只要守卫者还在工作，破碎的护盾几秒后会重建。"],
+["Makes stealth programs (Access, Wraith) cost more visibility on every building within 3 wires of it, so the attacker is spotted sooner. A higher level raises the cost more. A captured, switched-off or Wraithed Scanner does nothing.","让它 3 条连线范围内每座建筑上的潜行程序（渗透、幽灵）消耗更多可见度，使攻击者更早被发现。等级越高消耗越多。被占领、关闭或被幽灵禁用的扫描仪不起作用。"],
+["Locked: it blocks 80% of laser and gun damage (80% at level 1, 90% at level 20, and it never reaches 100%). Only a Decrypter virus can break the lock.","已上锁：抵挡 80% 的激光和枪械伤害（1 级 80%，20 级 90%，永远不会到 100%）。只有解密器病毒能破开锁。"],
+["Upgrades a whole virus type","升级整个病毒类型"],
+["Needs a 1-star Core. Placed on a red building: after its setup it adds +1 virus slot to that building and then disappears. Works once per building, and the extra slot stays even if the defender wins the building back. Setup is 3s at level 1 and drops to 1s at level 10 (10 levels).","需要 1 星核心。放在红色建筑上：部署完成后为该建筑增加 1 个病毒槽，然后消失。每座建筑只能用一次，即使防守方夺回建筑，额外槽位依然保留。1 级部署需 3 秒，10 级降到 1 秒（共 10 级）。"],
+["Needs a 1-star Core. Fires like a Beam Cannon, one per building. Every one you place adds +8.75% damage to all of them, up to 20 placements (+175%).","需要 1 星核心。像光束炮一样开火，每座建筑一个。每多放一个，所有过载激光伤害 +8.75%，最多放 20 个（+175%）。"],
+["Hits one wired building like a gun. When it deploys it keeps firing free clones of itself whenever there is a free slot: its own building first, then other buildings you control.","像枪一样攻击一座已连线的建筑。部署后，只要有空槽就会不断免费发射自己的分身：先在自己所在建筑，再到你控制的其他建筑。"],
+["Medium setup. Every few seconds it throws a purple ball at one wired building: very high damage, and that building is stunned and stops working for a moment. Takes 3 spaces in your V-Bank.","部署时间中等。每隔几秒向一座已连线的建筑扔出紫色球体：伤害极高，并使该建筑眩晕、暂时停止工作。占用 V-Bank 3 个空间。"],
+["Only on a netConnection, one per net. Sends a tentacle from building to building straight toward the Core and installs a copy on every building it takes. When Krakens join up, they get stronger. After the Core falls it hits every building wired to the Core. Takes 4 spaces in your V-Bank.","只能放在网络接入点上，每个接入点一个。从一座建筑向下一座建筑伸出触手，径直扑向核心，并在占领的每座建筑上安装一份副本。多个海怪会合后会变得更强。核心陷落后，它会攻击所有连到核心的建筑。占用 V-Bank 4 个空间。"],
+["Fires once: stuns all wired buildings you do not control, so they stop shooting and healing, then it is used up. Takes 5 spaces in your V-Bank.","只触发一次：眩晕所有你未控制的已连线建筑，使它们停止射击和治疗，然后消耗殆尽。占用 V-Bank 5 个空间。"],
+["Stealth: must be the first program you place, on a netConnection. It stops the timer and opens the neighbouring buildings for more Access or Wraith. Each program costs visibility per second while it installs (a Scanner within 3 wires makes that cost more, a Code Gate makes Access install slower), and the network also notices you a little all the time. When the bar is full, or you place any attack virus, stealth ends.","潜行：必须是你在网络接入点上放置的第一个程序。它会停止计时，并开放相邻建筑以便放置更多渗透或幽灵。每个程序在安装期间每秒消耗可见度（3 条连线内的扫描仪会让消耗更多，代码门会让渗透安装更慢），网络也会一直轻微察觉你。可见度条满了，或你放置任何攻击病毒时，潜行结束。"],
+["Needs a 2-star Core. Stealth: placed on an accessed building. Installs fast with very low visibility cost, then removes itself. That building can never carry or spread anti-virus for the rest of the hack, but it keeps working otherwise.","需要 2 星核心。潜行：放在已渗透的建筑上。安装很快，可见度消耗很低，随后自行移除。在本次入侵剩余时间里，该建筑无法携带或传播杀毒程序，但其他功能照常。"],
+["Stealth: placed on a building next to an Access. Installs in 2 seconds (a Code Gate does not slow it), then removes itself and leaves the building disabled for the whole hack (no firing, no healing, no lock, no antivirus). Costs visibility per second while it installs.","潜行：放在渗透节点旁边的建筑上。2 秒安装完成（代码门不会减慢），随后自行移除，并使该建筑在整个入侵期间被禁用（不能开火、治疗、上锁、放杀毒）。安装期间每秒消耗可见度。"],
+["Slow to set up. A big shield that soaks up damage before its building does, and it heals itself. Takes 5 spaces in your V-Bank.","部署较慢。一个大护盾，先于建筑吸收伤害，并且会自我修复。占用 V-Bank 5 个空间。"],
+["Charges for 5 seconds, then fires one huge shot (60 damage) at a red building wired to it. 5 wires.","充能 5 秒后，向一座与其连线的红色建筑发射一发巨大炮弹（60 点伤害）。5 条连线。"],
+["Charges, then breaks the lock of a wired Password Door. Used up after one shot. Does nothing else.","充能后破开一座已连线密码门的锁。一次性使用，没有其他作用。"],
+["Flies around and attacks the lowest-health building you control within 4 wires. Only one allowed. Needs a 1-star Core.","四处飞行，攻击 4 条连线范围内你控制的生命值最低的建筑。只能有一个。需要 1 星核心。"],
+["Flies around and heals one hurt building at a time, up to 4 wires away.","四处飞行，一次治疗一座受伤的建筑，范围最远 4 条连线。"],
+["One huge hit on one wired building, then it is gone. Deploys very fast. Takes 5 spaces in your V-Bank.","对一座已连线的建筑造成一次巨大伤害，然后消失。部署非常快。占用 V-Bank 5 个空间。"],
+["Gives every wired building a shield","给每座已连线的建筑一层护盾"],
+["Slow to set up.","部署较慢。"],["Takes 5 spaces in your V-Bank.","占用 V-Bank 5 个空间。"],["Takes 3 spaces in your V-Bank.","占用 V-Bank 3 个空间。"],["Takes 4 spaces in your V-Bank.","占用 V-Bank 4 个空间。"],
+["Needs a 1-star Core. Max 1, no levels.","需要 1 星核心。最多 1 个，没有等级。"],
+["Reply only with JSON","只回复 JSON"],
+["laser","激光"],["gun","枪"],["spread","扩散"],["stars","星"],["star","星"],["You have:","你拥有："],["Upgrade to","升级到"],["takes","需要"],["Needs one of every building at level","需要每种建筑各一座达到等级"],["It unlocks building levels up to","解锁建筑等级上限至"],["Money earned","获得金钱"],["Crypto","加密币"],["crypto","加密币"],["money","金钱"],["Money","金钱"],["Collect $","收集 $"],["Collect","收集"],["Sell at $","卖出价 $"],["Sell","出售"],["Upgrade","升级"],["Delete","删除"],["Build","建造"],["Code","编码"],["Coding","编码中"],["Claim +","领取 +"],["Claim","领取"],["Remove","移除"],["Disconnect","断开"],["Details","详情"],["Mutate","突变"],["Quests","任务"],["quests","任务"],["Daily quests","每日任务"],["Search","搜索"],["History","记录"],["Save base","保存基地"],["Save","保存"],["Reset","重置"],["Buy","买入"],["Attack","攻击"],["Defense","防御"],["Offense","进攻"],["Level","等级"],["Cost $","花费 $"],["Cost","花费"],["Price","价格"],["Stars needed","所需星数"],["Total money","总金额"],["Wire(s)","连线"],["HP","生命值"],["Heal","治疗"],["damage","伤害"],["Damage","伤害"],["shield","护盾"],["Shield","护盾"],["stun","眩晕"],["stuns","眩晕"],["every","每"],["Common","普通"],["common","普通"],["epic","史诗"],["rare","稀有"],["Win","胜利"],["Lost","失败"],["You lost","你输了"],["You won","你赢了"],["won","获胜"]
+];
+
+const DM=new Map(D);for(const [a,b] of D2)DM.set(a,b);
 /* dynamic patterns: [regex, fn] */
 const R=[
 [/Collected \$(\d+)\./g,(m,a)=>`已收集 $${a}。`],
@@ -2025,7 +2094,7 @@ const R=[
 [/Attack (?=\S)/g,"攻击 "],
 ];
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-const DS=D.slice().sort((a,b)=>b[0].length-a[0].length).map(([en,zh])=>{
+const DS=[...DM.entries()].sort((a,b)=>b[0].length-a[0].length).map(([en,zh])=>{
   const w=/^[A-Za-z]/.test(en)?"\\b":"",w2=/[A-Za-z]$/.test(en)?"\\b":"";
   return [new RegExp(w+esc(en)+w2,"g"),zh]});
 const cache=new Map();
@@ -2035,7 +2104,8 @@ function tr(s){
   let o=s;
   for(const [re,fn] of R.slice(0,-1))o=o.replace(re,fn);
   for(const [re,zh] of DS)o=o.replace(re,()=>zh);
-  o=o.replace(/Attack (?=\S)/g,"攻击 ");
+  o=o.replace(/(\d+)-star/g,"$1星").replace(/Attack (?=\S)/g,"攻击 ");
+  o=o.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,"$1").replace(/(\d) +(?=[\u4e00-\u9fff])/g,"$1");
   if(cache.size>4000)cache.clear();
   cache.set(s,o);return o;
 }
