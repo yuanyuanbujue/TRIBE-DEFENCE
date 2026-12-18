@@ -105,7 +105,7 @@ button,select,input{font-size:calc(15px*var(--bs));padding:calc(5px*var(--bs)) c
 #bReset{top:calc(env(safe-area-inset-top,0px) + 8px + 44px*var(--bs))}
 #bCollect{top:calc(env(safe-area-inset-top,0px) + 8px + 88px*var(--bs))}
 #bSave{top:calc(env(safe-area-inset-top,0px) + 8px + 132px*var(--bs))}
-#gearBtn{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px + 176px*var(--bs));z-index:9;background:var(--panel)}body.bat #gearBtn{display:none}
+#gearBtn{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px + 176px*var(--bs));z-index:80;background:var(--panel)}body.bat #gearBtn{display:none}
 #recenter,#zin,#zout{width:calc(40px*var(--bs));height:calc(40px*var(--bs));font-size:calc(22px*var(--bs));padding:0}
 #recenter{top:calc(env(safe-area-inset-top,0px) + 8px + 42px*var(--bs))}
 #zin{top:calc(env(safe-area-inset-top,0px) + 8px + 42px*var(--bs) + 46px*var(--bs))}
@@ -121,6 +121,12 @@ button,select,input{font-size:calc(15px*var(--bs));padding:calc(5px*var(--bs)) c
 #setm input[type=range]{width:100%;padding:0}
 #setm .langs{display:flex;gap:8px}#setm .langs button{flex:1}
 #setm #bsPrev{margin-top:8px}
+#tut{position:fixed;inset:0;z-index:95;pointer-events:none}#tut[hidden]{display:none}
+#tut .hl{position:fixed;border:3px solid #ffd84a;border-radius:10px;box-shadow:0 0 0 9999px #000a,0 0 16px #ffd84a;pointer-events:none;transition:all .25s}
+#tut .hl.none{border:0;box-shadow:0 0 0 9999px #000a;left:50%;top:50%;width:0;height:0}
+#tut .card2{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 20px));background:var(--panel);border:2px solid var(--hi);border-radius:14px;padding:14px;box-shadow:0 0 24px #3ddc8477;pointer-events:auto;max-height:55vh;overflow:auto}
+#tut h3{margin:0 0 6px;color:var(--hi);font:800 1.1rem ui-monospace,Menlo,Consolas,monospace}#tut p{margin:6px 0;line-height:1.5}
+#tut .tb{display:flex;gap:8px;align-items:center;margin-top:10px}#tut .tb .sp{flex:1}#tut .dots{font-size:12px;opacity:.7}
 </style></head><body class="fs"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12361f"/><stop offset="1" stop-color="#030906"/></linearGradient></defs></svg><main>
 <h1>Network Siege</h1>
 <div class="row"><input id="name" maxlength="20" placeholder="Username" aria-label="Username" autocomplete="username"><input id="pw" type="password" maxlength="64" placeholder="Password" aria-label="Password" autocomplete="current-password"><button id="join">Log in</button><button id="signup">Create account</button><button id="logout" hidden>Log out</button><b id="stat"></b></div>
@@ -140,10 +146,12 @@ button,select,input{font-size:calc(15px*var(--bs));padding:calc(5px*var(--bs)) c
 <p id="aerr" role="alert"></p>
 <button id="alogin">Log in</button><button id="asignup">Create account</button></div></div>
 <div id="loading" hidden>Loading your base…</div><div id="wallet"><div id="crypto" title="Crypto coins"><span class="coin">C</span><span id="cryptoN">0</span></div><div id="money">$0</div></div><div id="loot"><div id="lootT"></div><div class="lb"><div class="lf" id="lootF"></div></div><small id="lootS"></small></div><button id="recenter" aria-label="Center view on base">🎯</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+<div id="tut" hidden><div class="hl none"></div><div class="card2"></div></div>
 <button id="gearBtn" aria-label="Settings">⚙️ Settings</button>
 <div id="setm" hidden><div class="box"><h2 id="setT">Settings</h2>
 <div class="srow"><b>Language / 语言</b><div class="langs"><button id="lgEn">English</button><button id="lgZh">中文</button></div></div>
 <div class="srow"><b>Button size</b><input id="bsRange" type="range" min="0.8" max="1.8" step="0.1" value="1" aria-label="Button size"><div class="row"><small id="bsVal">100%</small><button id="bsReset">Reset size</button></div><button id="bsPrev" type="button">Preview button</button></div>
+<div class="srow"><button id="tutBtn">📖 Tutorial</button></div>
 <div class="row"><button id="setClose">Close</button></div></div></div>
 <button id="acct">🔑 Log in</button>
 <script>
@@ -2157,8 +2165,8 @@ function applyLang(){
 /* ---------- settings UI ---------- */
 const $=id=>document.getElementById(id);
 const UI={
-  en:{gear:"⚙️ Settings",title:"Settings",size:"Button size",reset:"Reset size",prev:"Preview button",close:"Close"},
-  zh:{gear:"⚙️ 设置",title:"设置",size:"按钮大小",reset:"重置大小",prev:"预览按钮",close:"关闭"}
+  en:{tut:"📖 Tutorial",gear:"⚙️ Settings",title:"Settings",size:"Button size",reset:"Reset size",prev:"Preview button",close:"Close"},
+  zh:{tut:"📖 教程",gear:"⚙️ 设置",title:"设置",size:"按钮大小",reset:"重置大小",prev:"预览按钮",close:"关闭"}
 };
 function applySize(){
   document.documentElement.style.setProperty("--bs",String(cfg.bs));
@@ -2168,7 +2176,7 @@ function labels(){
   const u=UI[cfg.lang];
   $("gearBtn").textContent=u.gear;$("setT").textContent=u.title;
   $("bsRange").parentNode.previousElementSibling;
-  $("bsReset").textContent=u.reset;$("bsPrev").textContent=u.prev;$("setClose").textContent=u.close;
+  $("tutBtn").textContent=u.tut;$("bsReset").textContent=u.reset;$("bsPrev").textContent=u.prev;$("setClose").textContent=u.close;
   $("bsRange").closest(".srow").firstElementChild.textContent=u.size;
   $("lgEn").className=cfg.lang==="en"?"on":"";$("lgZh").className=cfg.lang==="zh"?"on":"";
 }
@@ -2176,6 +2184,7 @@ function setLang(l){
   cfg.lang=l;save();
   busy=true;try{labels()}finally{busy=false;mo.takeRecords()}
   applyLang();
+  if(tOn)render();else if(!tutEl().hidden)askTut();
 }
 function init(){
   /* the game's own scripts may overwrite these labels, so mark them as already localised and skip them */
@@ -2185,10 +2194,78 @@ function init(){
   $("lgEn").onclick=()=>setLang("en");$("lgZh").onclick=()=>setLang("zh");
   $("bsRange").oninput=e=>{cfg.bs=Math.min(1.8,Math.max(.8,+e.target.value||1));save();applySize()};
   $("bsReset").onclick=()=>{cfg.bs=1;save();applySize()};
+  $("tutBtn").onclick=startTut;
   applySize();labels();
   if(cfg.lang==="zh")applyLang();
   observe();
+  let seen=false;try{seen=!!localStorage.getItem(TK)}catch(e){}
+  if(!seen){const wait=()=>{const a=$("auth");if(tOn)return;if(a&&getComputedStyle(a).display!=="none"&&!a.hidden)setTimeout(wait,600);else setTimeout(()=>{if(!tOn)askTut()},500)};setTimeout(wait,700)}
 }
+
+/* ---------- tutorial ---------- */
+const TK="ns_tut";
+const STEPS=[
+ {t:["Welcome to Network Siege","欢迎来到网络围攻"],b:["You run a computer network. Build and wire towers, earn money, code viruses, defend your base and attack other players. This short tour covers the basics.","你经营着一个电脑网络：建造并连线各种塔，赚钱，编码病毒，保卫基地，还能攻击其他玩家。这个简短教程会介绍基础玩法。"]},
+ {t:["Goal: wire everything to the Core","目标：把所有建筑连到核心"],b:["Every building must be wired back to the Core (the gold building). Unwired buildings cannot be saved online. Losing the Core is the first of three points an attacker needs.","每座建筑都必须连线回核心（金色建筑）。没有连线的建筑无法在线保存。核心被夺走，是攻击者需要得到的三个得分之一。"]},
+ {t:["Move and connect","移动与连线"],b:["Tap a building to see Info and Sell. Press and drag to move it. Hold it still until it glows, then drag to (or tap) another building to connect or disconnect. Drag empty ground to move around the map.","点击建筑可查看信息和出售。按住并拖动可移动它。按住不动直到发光，再拖到（或点击）另一座建筑即可连接或断开。拖动空地可移动地图。"]},
+ {t:["Build menu","建造菜单"],s:"#bhandle",b:["Tap or drag this bar to open the Build menu. Pick a tower, then tap a clear spot on the map. Start with a Server Farm (makes money), a Database (stores money), a Compiler (codes viruses) and a Program Library (stores viruses).","点击或拖动这个栏打开建造菜单。选一种建筑，再点击地图上的空地。建议先建：服务器农场（赚钱）、数据库（存钱）、病毒编译器（编码病毒）和程序库（存放病毒）。"]},
+ {t:["Money","金钱"],s:"#money",b:["This is your money. Tap a Server Farm to collect what it made, or use Collect all. A Database adds more money space, so build one when your money is full.","这是你的金钱。点击服务器农场收集它赚的钱，或使用“全部收集”。数据库能增加金钱空间，钱满了就建一个。"]},
+ {t:["Collect all","全部收集"],s:"#bCollect",b:["One tap collects the money from all your Server Farms.","一键收集所有服务器农场的钱。"]},
+ {t:["Viruses","病毒"],s:"#bVirus",b:["Open the Virus panel and tap a virus to code it. You need a Compiler to code and a Program Library to store them. Viruses are what you use to attack, and they cost money.","打开病毒面板，点击病毒即可编码。编码需要病毒编译器，存放需要程序库。病毒是你攻击用的武器，需要花钱。"]},
+ {t:["Defend your base","保卫基地"],b:["Turrets, Sentries, Guardians, Firewalls and Decoy Cores protect you. An attacker needs 3 points: take the Core, take all the money buildings, then take every building. Check Attack history to watch replays.","炮塔、哨兵、守卫者、防火墙和诱饵核心都能保护你。攻击者需要拿到 3 分：夺取核心、夺取所有金钱建筑、再夺取每座建筑。在“攻击记录”里可以观看回放。"]},
+ {t:["Find players to attack","寻找攻击目标"],s:"#bSearch",b:["Pay to find other players, then attack one. Each Internet building you build finds 2 more players. You can also try a practice bot first with no risk.","付费搜索其他玩家，然后选一个攻击。每建一个互联网节点就多找到 2 名玩家。你也可以先对练习机器人试手，没有风险。"]},
+ {t:["How attacking works","攻击方法"],b:["Viruses only go on red buildings you control. Start on a netConnection. A stealth hack begins when the first program you place is Access (渗透). Take the Core, then all money, then every building before the timer ends. You earn crypto for each point.","病毒只能放在你控制的红色建筑上，从网络接入点开始。如果你放的第一个程序是渗透，就会开始潜行入侵。在计时结束前依次夺取核心、所有金钱建筑和每座建筑。每得 1 分获得 1 个加密币。"]},
+ {t:["Save your base","保存基地"],s:"#bSave",b:["Log in, wire every building to the Core, then tap Save so other players can find and attack your base. Your money, viruses, crypto and quests are saved to your account.","登录后，把每座建筑连到核心，再点击保存，其他玩家才能找到并攻击你的基地。你的金钱、病毒、加密币和任务会保存到账号。"]},
+ {t:["More to explore","更多玩法"],b:["Daily quests give crypto. Crypto can skip upgrade waiting time. The Evolver upgrades viruses, the Mutator gives towers traits, and the Market and Bounty Board let you trade and place bounties. Open Settings any time to replay this tutorial, change language or button size.","每日任务会奖励加密币，加密币可以跳过升级等待时间。进化器升级病毒，突变器给塔赋予特性，股票市场和悬赏榜可以交易和发布悬赏。随时可在设置里重看教程、切换语言或调整按钮大小。"]}
+];
+let ti=0,tOn=false;
+const L2=(a)=>a[cfg.lang==="zh"?1:0];
+const TU={en:{next:"Next",back:"Back",skip:"Skip tutorial",done:"Done",q:"Do you want a tutorial?",qb:"A quick tour of the basics. You can replay it any time in ⚙️ Settings.",yes:"Yes",no:"No"},
+          zh:{next:"下一步",back:"上一步",skip:"跳过教程",done:"完成",q:"需要新手教程吗？",qb:"快速了解基础玩法。之后可随时在 ⚙️ 设置里重看。",yes:"是",no:"否"}};
+const tutEl=()=>$("tut");
+function tutEnd(mark){tOn=false;tutEl().hidden=true;if(mark!==false){try{localStorage.setItem(TK,"1")}catch(e){}}}
+function place(card,hl,target){
+  hl.className="hl none";hl.style.cssText="";
+  card.style.top=card.style.bottom="";
+  let r=null;
+  if(target){const el=document.querySelector(target);if(el){const b=el.getBoundingClientRect();if(b.width>0&&b.height>0)r=b}}
+  if(r){
+    hl.className="hl";const pad=6;
+    hl.style.left=(r.left-pad)+"px";hl.style.top=(r.top-pad)+"px";hl.style.width=(r.width+pad*2)+"px";hl.style.height=(r.height+pad*2)+"px";
+    if(r.top+r.height/2>innerHeight/2)card.style.top="calc(env(safe-area-inset-top,0px) + 12px)";
+    else card.style.bottom="calc(env(safe-area-inset-bottom,0px) + 200px)";
+  }else{card.style.top="50%";card.style.transform="translate(-50%,-50%)";return}
+  card.style.transform="translateX(-50%)";
+}
+function render(){
+  const root=tutEl(),card=root.querySelector(".card2"),hl=root.querySelector(".hl");
+  root.hidden=false;const u=TU[cfg.lang],st=STEPS[ti],last=ti===STEPS.length-1;
+  card.textContent="";
+  const h=document.createElement("h3");h.textContent=L2(st.t);
+  const p=document.createElement("p");p.textContent=L2(st.b);
+  const tb=document.createElement("div");tb.className="tb";
+  const mk=(txt,fn,cls)=>{const b=document.createElement("button");b.textContent=txt;b.onclick=fn;if(cls)b.className=cls;return b};
+  const dots=document.createElement("span");dots.className="dots";dots.textContent=(ti+1)+" / "+STEPS.length;
+  const sp=document.createElement("span");sp.className="sp";
+  tb.append(mk(u.skip,()=>tutEnd()));
+  tb.append(sp,dots);
+  if(ti>0)tb.append(mk(u.back,()=>{ti--;render()}));
+  tb.append(mk(last?u.done:u.next,()=>{if(last)tutEnd();else{ti++;render()}},"on"));
+  card.append(h,p,tb);
+  place(card,hl,st.s);
+}
+function startTut(){$("setm").hidden=true;ti=0;tOn=true;render()}
+function askTut(){
+  const root=tutEl(),card=root.querySelector(".card2"),hl=root.querySelector(".hl"),u=TU[cfg.lang];
+  root.hidden=false;card.textContent="";hl.className="hl none";hl.style.cssText="";
+  const h=document.createElement("h3");h.textContent=u.q;const p=document.createElement("p");p.textContent=u.qb;
+  const tb=document.createElement("div");tb.className="tb";
+  const y=document.createElement("button");y.textContent=u.yes;y.className="on";y.onclick=startTut;
+  const n=document.createElement("button");n.textContent=u.no;n.onclick=()=>tutEnd();
+  tb.append(y,n);card.append(h,p,tb);card.style.top="50%";card.style.bottom="";card.style.transform="translate(-50%,-50%)";
+}
+addEventListener("resize",()=>{if(tOn)render()});
+
 /* settings panel texts are set by labels(); keep the translator from fighting them */
 const _doText=doText;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
